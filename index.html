@@ -4,101 +4,129 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Flipnote messenger</title>
-<meta name="claude:search" content="A flipbook messenger: draw a short animation frame by frame on a sticky-note pad, add a caption, and send it to a friend's mailbox. Friends open their flipbook and watch the pages flip. Like a pocket flipbook or a doodle animation app.">
+<meta name="claude:search" content="A flipbook messenger: draw a short animation page by page in pencil on a paper flipbook pad, add a caption, and send it to a friend's mailbox. Friends open their flipbook and watch the pages flip. Like a pocket flipbook or a doodle animation app.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Gochi+Hand&family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
-/* VOICE everyday, playful but tidy
-   IDEA a sticky-note pad you thumb through: each note is a frame, flipping upward from its glue strip
-   PICTURE the yellow pad itself, large, live: you draw on it and it flips when played
-   COLOUR cobalt ground, sticky-note yellow, graphite ink, one coral accent
-   TYPE Gochi Hand for captions and headings + Rubik for controls
-   LAYOUT laptop: pad left (big), send + mailbox column right; phone: title, pad, tools, frames, send, mailbox */
-:root{color-scheme:light dark;--bg:light-dark(#2440c9,#0f1a52);--on:#fff;--panel:light-dark(#fff,#18235a);--ink:light-dark(#1d1f2b,#eef0ff);--mute:light-dark(#5b6075,#aab1d8);--line:light-dark(#dde1ef,#2c3878);--paper:#ffe066;--paper2:#f5d24f;--glue:#e9c43c;--acc:#ff5d4a;--accInk:#fff;--chip:light-dark(#eef1fb,#222e6e)}
+/* VOICE everyday, quiet, hand-made
+   IDEA a small paper flipbook lying on a wooden desk: bound on the left, thumbed from its bottom-right corner
+   PICTURE the pad itself, large, live: you draw on it in pencil and its pages curl over when played
+   COLOUR warm oak desk, off-white paper, graphite, one red-pencil accent
+   TYPE Gochi Hand for anything written by hand + Rubik for controls
+   LAYOUT laptop: pad left (big), send + mailbox cards right; phone: title, pad, tools, pages, send, mailbox */
+:root{color-scheme:light dark;
+  --wood:light-dark(#c59d6f,#2b1d14);--on:light-dark(#2a1a0d,#f3e8d8);
+  --panel:light-dark(#f8f4ea,#332b25);--ink:light-dark(#2a2a2e,#f1e9dc);--mute:light-dark(#625b52,#c0b4a3);
+  --line:light-dark(#8d8272,#8c7f70);--chip:light-dark(#ebe4d5,#463c33);
+  --paper:#fbf8f1;--acc:#bf3b2b;--accInk:#fff;--focus:light-dark(#1d1612,#ffd9a0);
+  --lamp:light-dark(rgba(0,0,0,0),rgba(26,15,6,.2));
+  --shadow:light-dark(rgba(60,32,8,.42),rgba(0,0,0,.62));--shadow2:light-dark(rgba(60,32,8,.22),rgba(0,0,0,.4));
+  --glow:light-dark(rgba(255,238,205,.3),rgba(255,186,104,.13));--vig:light-dark(rgba(74,38,8,.2),rgba(0,0,0,.4));
+  --lift:0 1px 1.5px var(--shadow2),0 8px 16px -9px var(--shadow);
+  --grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1000' height='500'%3E%3Cfilter id='w' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.0022 .2' numOctaves='5' seed='11' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .22 0 0 0 0 .1 0 0 0 0 .02 .9 .4 0 0 -.55'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23w)'/%3E%3C/svg%3E");
+  --tooth:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='p' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .3 0 0 0 0 .24 0 0 0 0 .16 0 .5 0 0 -.2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23p)'/%3E%3C/svg%3E")}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
-body{background:var(--bg);color:var(--on);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip}
+body{min-height:100vh;color:var(--on);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip;
+  background-color:var(--wood);
+  background-image:radial-gradient(95% 620px at 26% 0,var(--glow),transparent 72%),linear-gradient(transparent 50%,var(--vig)),var(--grain);
+  background-size:auto,auto,1000px 500px}
 .band{padding-block:clamp(18px,3vw,36px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
 .wrap{max-width:1240px;margin:0 auto}
 header.wrap{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:18px}
 h1{font:400 clamp(40px,5vw,52px)/1.05 "Gochi Hand",cursive;margin:0;letter-spacing:-.01em}
-header p{margin:4px 0 0;opacity:.85;max-width:52ch}
+header p{margin:4px 0 0;max-width:52ch}
 .mode{display:flex;gap:8px}
 .grid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:clamp(16px,2.4vw,32px);align-items:start}
 .stage{display:flex;flex-direction:column;gap:14px}
-.pad{position:relative;aspect-ratio:4/3;perspective:2000px;margin:0 6px 14px 0}
-.pad::before,.pad::after{content:"";position:absolute;inset:0;background:var(--paper2);border-radius:4px;z-index:0}
-.pad::before{transform:translate(5px,6px)}
-.pad::after{transform:translate(10px,12px);background:#dcbb3e}
-.pad canvas{position:absolute;inset:0;width:100%;height:100%;border-radius:4px;z-index:1;touch-action:none;display:block}
-#cv{cursor:crosshair;box-shadow:0 1px 0 rgba(0,0,0,.08)}
-/* page flip: each turning page is a "leaf" cut into strips that fold in a chain, so the sheet curls up from its bottom edge and over the glue strip */
-.flips{position:absolute;inset:0;z-index:3;pointer-events:none;transform-style:preserve-3d}
-.leaf{position:absolute;inset:0;transform-style:preserve-3d;visibility:hidden}
-.sl{position:absolute;left:0;top:0;width:100%;height:calc(12.5% + 1px);transform-origin:50% 0;transform-style:preserve-3d;background:#f1cf4b}
-.sl .sl{top:calc(100% - 1px);height:100%}
-.pad .sl canvas{border-radius:0;z-index:auto}
-.sl::after{content:"";position:absolute;inset:0;background:#3a2c00;opacity:var(--sh,0);pointer-events:none}
-.sl.back>canvas{visibility:hidden}
-.shade{position:absolute;inset:0;z-index:2;pointer-events:none;border-radius:4px;opacity:0;background:linear-gradient(rgba(70,50,0,.04),rgba(70,50,0,.34))}
+
+/* the pad: one sheet on top of a stack, bound on the left, where the pages already turned stand up as a block of edges */
+.pad{position:relative;aspect-ratio:4/3;margin:clamp(34px,13%,96px) 10px 22px 27%;border-radius:2px;background:var(--paper);--t:1;
+  box-shadow:calc(.5px*var(--t)) calc(1px*var(--t)) 0 #d6cfc0,calc(1px*var(--t)) calc(2px*var(--t)) 0 #f7f3ea,calc(1.5px*var(--t)) calc(3px*var(--t)) 0 #d2cabb,calc(2px*var(--t)) calc(4px*var(--t)) 0 #f4f0e6,calc(2.5px*var(--t)) calc(5px*var(--t)) 0 #cdc5b5,calc(3px*var(--t)) calc(6px*var(--t)) 0 #f0ebe0,calc(3.5px*var(--t)) calc(7px*var(--t)) 0 #c6bead,calc(4px*var(--t)) calc(8px*var(--t)) 0 #ebe5d8,calc(4.5px*var(--t)) calc(9px*var(--t)) 0 #bcb3a1,
+    9px 15px 10px -3px var(--shadow),20px 36px 46px -12px var(--shadow)}
+.gutter::after,.pg::after{content:"";position:absolute;inset:0;background:var(--lamp);pointer-events:none;border-radius:inherit}
+#cv{position:absolute;inset:0;width:100%;height:100%;border-radius:2px;z-index:1;touch-action:none;display:block;cursor:crosshair}
+.gutter{position:absolute;inset:0;z-index:2;pointer-events:none;border-radius:2px;
+  background:linear-gradient(90deg,rgba(70,48,24,.2),rgba(70,48,24,.05) 3%,transparent 8%),linear-gradient(140deg,transparent 55%,rgba(96,72,40,.07)),var(--tooth)}
+/* page flip: turning pages, and the stack of turned pages left of the binding, are drawn on one canvas that overhangs the pad to the left and above */
+.flips{position:absolute;left:-40%;top:-42%;width:140%;height:142%;z-index:3;pointer-events:none;display:block}
 .pad.opening{animation:padIn .45s cubic-bezier(.2,.8,.2,1.1)}
 @keyframes padIn{from{transform:translateY(-18px) rotate(-2.5deg) scale(.96);opacity:0}to{transform:none;opacity:1}}
-.glue{position:absolute;left:0;right:0;top:0;height:7%;background:linear-gradient(var(--glue),transparent);opacity:.55;z-index:2;pointer-events:none;border-radius:4px 4px 0 0}
-.pgno{position:absolute;right:12px;bottom:8px;z-index:2;font:20px "Gochi Hand",cursive;color:#7a6512;pointer-events:none}
+.pgno{position:absolute;right:12px;bottom:8px;z-index:2;font:20px "Gochi Hand",cursive;color:#6b665e;pointer-events:none}
+
+/* stationery: paper strips and cards */
 .tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.grp{display:flex;gap:6px;align-items:center;background:var(--panel);color:var(--ink);padding:6px;border-radius:12px}
-button,.btn{font:500 15px Rubik,system-ui,sans-serif;border:0;border-radius:9px;padding:0 14px;min-height:44px;background:var(--chip);color:var(--ink);cursor:pointer;white-space:nowrap}
+.grp,.cap,.speed,.card{background:var(--panel);color:var(--ink);box-shadow:var(--lift)}
+.grp{display:flex;gap:6px;align-items:center;padding:6px;border-radius:5px}
+button,.btn{font:500 15px Rubik,system-ui,sans-serif;border:0;border-radius:5px;padding:0 14px;min-height:44px;background:var(--chip);color:var(--ink);cursor:pointer;white-space:nowrap}
+.stage button{background:var(--panel);box-shadow:var(--lift)}
+.grp button{background:var(--chip);box-shadow:none}
 button:hover{filter:brightness(.96)}
-button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 button[aria-pressed=true]{background:var(--ink);color:var(--panel)}
 button.primary{background:var(--acc);color:var(--accInk);font-weight:700}
-button.ghost{background:transparent;color:var(--on);border:2px solid rgba(255,255,255,.55)}
+button.ghost{background:transparent;color:var(--on);border:2px solid var(--on)}
 button:disabled{opacity:.45;cursor:default}
-.sw{width:32px;height:32px;min-height:32px;padding:0;border-radius:50%;border:3px solid transparent}
-.sw[aria-pressed=true]{border-color:var(--ink);background:inherit;outline:2px solid var(--panel);outline-offset:-5px}
-.cap{flex:1 1 220px;display:flex;gap:8px;align-items:center;background:var(--panel);color:var(--ink);padding:6px 6px 6px 12px;border-radius:12px}
+/* pens are little pencils standing in a tray; the one in use is pulled up */
+.grp .sw{width:44px;height:44px;min-height:44px;padding:0;background:none;position:relative}
+.sw::before{content:"";position:absolute;left:15px;top:7px;width:14px;height:34px;transition:transform .12s;
+  clip-path:polygon(50% 0,100% 30%,100% 100%,0 100%,0 30%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.22);
+  background:linear-gradient(90deg,rgba(255,255,255,.28),transparent 35% 62%,rgba(0,0,0,.26)),linear-gradient(var(--c) 0 11%,#e3bf8f 11% 30%,var(--c) 30%)}
+.sw::after{content:"";position:absolute;left:9px;right:9px;bottom:1px;height:3px;border-radius:2px;background:var(--ink);opacity:0}
+.sw[aria-pressed=true]::before{transform:translateY(-6px)}
+.sw[aria-pressed=true]::after{opacity:1}
+.cap{flex:1 1 220px;display:flex;gap:8px;align-items:center;padding:6px 6px 6px 12px;border-radius:5px}
 .cap label{font-size:14px;color:var(--mute);white-space:nowrap;flex:none}
-input,textarea{font:16px Rubik,system-ui,sans-serif;color:var(--ink);background:transparent;border:1.5px solid var(--line);border-radius:9px;padding:9px 10px;width:100%}
-.cap input{border:0;padding:8px 4px}
-.strip{display:flex;gap:10px;overflow-x:auto;padding:4px 2px 10px;scroll-snap-type:x proximity}
-.th{flex:0 0 auto;width:96px;scroll-snap-align:start;border:0;padding:0;background:none;min-height:0;position:relative;border-radius:6px}
-.th canvas{width:96px;height:72px;display:block;border-radius:5px;outline:3px solid transparent}
-.th[aria-current=true] canvas{outline-color:var(--acc)}
-.th span{position:absolute;left:6px;bottom:3px;font:15px "Gochi Hand",cursive;color:#7a6512}
+input,textarea{font:16px Rubik,system-ui,sans-serif;color:var(--ink);background:transparent;border:1.5px solid var(--line);border-radius:5px;padding:9px 10px;width:100%}
+::placeholder{color:var(--mute);opacity:1}
+.cap input{border:0;border-bottom:1.5px solid var(--line);border-radius:0;padding:8px 4px;font:22px/1 "Gochi Hand",cursive}
+.cap input::placeholder{font:16px Rubik,system-ui,sans-serif}
+.strip{display:flex;gap:12px;overflow-x:auto;padding:8px 6px 14px;scroll-snap-type:x proximity;scrollbar-width:thin}
+.pg{position:relative;display:block;border-radius:2px;box-shadow:0 1px 0 #d2cabb,0 2px 0 #f4f0e6,0 3px 0 #c4bcab,1px 6px 7px -2px var(--shadow)}
+.pg canvas{display:block;width:100%;height:100%;border-radius:2px}
+.stage .th{flex:0 0 auto;width:96px;scroll-snap-align:start;border:0;padding:0;background:none;box-shadow:none;min-height:0;position:relative;border-radius:2px;transition:transform .12s}
+.th .pg{width:96px;height:72px}
+.th[aria-current=true]{transform:translateY(-3px)}
+.th[aria-current=true] .pg{outline:3px solid var(--acc)}
+.th>span:last-child{position:absolute;left:6px;top:1px;font:15px "Gochi Hand",cursive;color:#6b665e}
 .frow{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between}
-.speed{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--ink);background:var(--panel);border-radius:12px;padding:6px 12px;min-height:56px}
-input[type=range]{width:120px;accent-color:var(--acc);border:0;padding:0}
-.side{display:flex;flex-direction:column;gap:16px}
-.card{background:var(--panel);color:var(--ink);border-radius:16px;padding:18px}
+.speed{display:flex;align-items:center;gap:10px;font-size:14px;border-radius:5px;padding:6px 12px;min-height:56px}
+input[type=range]{width:120px;height:44px;accent-color:var(--acc);border:0;padding:0}
+.side{display:flex;flex-direction:column;gap:18px}
+.card{border-radius:5px;padding:18px}
 .card h2{font:400 30px/1.05 "Gochi Hand",cursive;margin:0 0 10px}
 .f2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 .fld{display:flex;flex-direction:column;gap:4px;margin-bottom:10px;font-size:14px;color:var(--mute)}
 textarea{resize:vertical;min-height:64px}
 .note{font-size:14px;color:var(--mute);margin:8px 0 0}
-.status{font-size:15px;margin:10px 0 0;padding:10px 12px;border-radius:10px;background:var(--chip)}
+.status{font-size:15px;margin:10px 0 0;padding:10px 12px;border-radius:5px;background:var(--chip)}
 .status b{font-weight:700}
 .mfilter{margin-bottom:10px}
-.mail{display:flex;flex-direction:column;gap:8px;max-height:460px;overflow:auto}
-.mi{display:grid;grid-template-columns:72px minmax(0,1fr);gap:12px;align-items:center;text-align:left;background:var(--chip);padding:8px;border-radius:12px;min-height:0;white-space:normal}
-.mi canvas{width:72px;height:54px;border-radius:4px;display:block}
+.mail{display:flex;flex-direction:column;gap:8px;max-height:460px;overflow:auto;padding:2px}
+.mi{display:grid;grid-template-columns:72px minmax(0,1fr);gap:14px;align-items:center;text-align:left;background:var(--chip);padding:9px 10px 12px;border-radius:5px;min-height:0;white-space:normal}
+.mi .pg{width:72px;height:54px}
 .mi b{display:block;font-weight:700}
 .mi small{color:var(--mute);display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .empty{color:var(--mute);font-size:15px;padding:8px 2px}
-.letter{background:var(--paper);color:#3b3210;border-radius:4px;padding:16px 18px;font:24px/1.2 "Gochi Hand",cursive;transform:rotate(-1deg)}
-.letter small{display:block;font:14px Rubik,sans-serif;color:#7a6512;margin-bottom:6px}
+.letter{background:#fffdf7;color:#2f2d30;border-radius:2px;padding:16px 18px;font:24px/1.2 "Gochi Hand",cursive;transform:rotate(-1deg);position:relative;
+  box-shadow:0 1px 1.5px var(--shadow2),2px 8px 12px -6px var(--shadow)}
+.letter::after{content:"";position:absolute;inset:0;background:var(--lamp);pointer-events:none}
+.letter small{display:block;font:14px Rubik,sans-serif;color:#625b52;margin-bottom:6px}
 .viewonly [data-edit]{display:none!important}
 .editing [data-view]{display:none!important}
 .viewonly #cv{cursor:default}
-@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}.mail{max-height:none}}
-@media(max-width:420px){.f2{grid-template-columns:minmax(0,1fr)}.grp{flex-wrap:wrap}}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}.mail{max-height:none}.pad{margin-left:22%}}
+@media(max-width:560px){.pad{margin-left:13%;margin-top:17%}}
+@media(max-width:420px){.f2{grid-template-columns:minmax(0,1fr)}.grp{flex-wrap:wrap}.pad{margin-right:6px}}
 .lock p{margin:0 0 10px;color:var(--mute);font-size:15px}
 .row{display:flex;gap:8px;align-items:center}
 .row input{flex:1 1 auto}
 .linkrow{display:flex;gap:8px;margin-top:8px}
 .linkrow input{flex:1 1 auto;font-size:14px;padding:8px;background:var(--panel)}
-@media(prefers-reduced-motion:reduce){.flips,.shade{display:none}.pad.opening{animation:none}}
+@media(prefers-reduced-motion:reduce){.pad.opening{animation:none}.sw::before,.th{transition:none}}
+.linkrow button{background:var(--ink);color:var(--panel)}
 </style>
 </head>
 <body>
@@ -119,9 +147,8 @@ textarea{resize:vertical;min-height:64px}
     <section class="stage">
       <div class="pad" id="pad">
         <canvas id="cv" width="640" height="480" aria-label="Drawing page"></canvas>
-        <div class="shade" id="shade"></div>
-        <div class="glue"></div>
-        <div class="flips" id="flips" aria-hidden="true"></div>
+        <div class="gutter"></div>
+        <canvas class="flips" id="flips" aria-hidden="true"></canvas>
         <div class="pgno" id="pgno">1/1</div>
       </div>
 
@@ -203,8 +230,8 @@ textarea{resize:vertical;min-height:64px}
 
 <script>
 {
-const W=320,H=240,K=2,PAPER='#ffe066';
-const INKS=['#24252f','#e2402f','#2f5fe0','#1f9d55','#b04fd6'];
+const W=320,H=240,K=2,PAPER='#fbf8f1',GRAPHITE='#24252f',KRAFT='#c9a57a';
+const INKS=[GRAPHITE,'#c23b2c','#2c5fb8','#2e8b57','#d98c1f'],INK_NAMES=['Graphite','Red','Blue','Green','Orange'];
 const $=id=>document.getElementById(id);
 const cv=$('cv'),ctx=cv.getContext('2d'),app=$('app');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -216,32 +243,59 @@ const dec=s=>{const o=[];for(let i=0;i+3<s.length;i+=4)o.push([parseInt(s.slice(
 const pts=s=>s._p||(s._p=dec(s.p||''));
 const clean=frames=>frames.map(f=>({t:f.t||'',s:f.s.map(s=>({c:s.c,w:s.w,p:s.p||enc(s._p||[])}))}));
 
+// pencil: a line is filled with a grainy tile of its colour, so the tooth of the paper shows through it like graphite
+// or a coloured pencil, over a faint wider pass that softens its edge. The grain is fixed to the paper, not the line.
+const tooth=(()=>{
+  const n=128,a=new Uint8Array(n*n),lo=new Float32Array(n*n/4);let s=9;const r=()=>(s=s*16807%2147483647)/2147483647;
+  for(let i=0;i<lo.length;i++)lo[i]=r();
+  for(let y=0;y<n;y++)for(let x=0;x<n;x++){let v=.5+.62*(.55*r()+.45*lo[(y>>1)*(n/2)+(x>>1)]);if(r()<.09)v*=.4;a[y*n+x]=Math.min(1,v)*255}
+  return a})();
+const pats=new Map();
+function pencil(c,col){
+  if(!/^#[0-9a-f]{6}$/i.test(col))return col;
+  let p=pats.get(col);if(p)return p;
+  const t=document.createElement('canvas');t.width=t.height=128;const x=t.getContext('2d'),im=x.createImageData(128,128),v=parseInt(col.slice(1),16);
+  for(let i=0;i<tooth.length;i++){im.data[i*4]=v>>16;im.data[i*4+1]=v>>8&255;im.data[i*4+2]=v&255;im.data[i*4+3]=tooth[i]}
+  x.putImageData(im,0,0);p=c.createPattern(t,'repeat');if(pats.size>80)pats.clear();pats.set(col,p);return p;
+}
+function drawStroke(c,s,k,a,tint){
+  const p=pts(s),n=p.length;if(!n)return;
+  c.beginPath();c.moveTo(p[0][0]*k,p[0][1]*k);
+  if(n<3)c.lineTo(p[n-1][0]*k+.01,p[n-1][1]*k);
+  else{for(let i=1;i<n-1;i++)c.quadraticCurveTo(p[i][0]*k,p[i][1]*k,(p[i][0]+p[i+1][0])/2*k,(p[i][1]+p[i+1][1])/2*k);c.lineTo(p[n-1][0]*k,p[n-1][1]*k)}
+  if(s.c==='e'){c.globalAlpha=a;c.strokeStyle=PAPER;c.lineWidth=s.w*k;c.stroke();return} // the eraser is the paper colour
+  const col=tint||s.c;
+  c.globalAlpha=a*.2;c.strokeStyle=col;c.lineWidth=(s.w+.8)*k;c.stroke();
+  c.globalAlpha=a;c.strokeStyle=pencil(c,col);c.lineWidth=Math.max(.6,(s.w-.2)*k);c.stroke();
+}
+function drawCaption(c,t,k){
+  if(!t)return;
+  c.save();c.globalAlpha=1;c.translate(W/2*k,(H-16)*k);c.rotate(-.012);c.fillStyle=pencil(c,GRAPHITE);c.font=26*k+'px "Gochi Hand",cursive';c.textAlign='center';c.fillText(t,0,0);c.restore();
+}
 function drawFrame(c,f,k,o={}){
   if(o.paper!==false){c.fillStyle=PAPER;c.fillRect(0,0,W*k,H*k)}
   if(!f)return;
-  c.save();c.scale(k,k);c.lineCap='round';c.lineJoin='round';c.globalAlpha=o.alpha??1;
-  for(const s of f.s){const p=pts(s);if(!p.length)continue;
-    c.strokeStyle=s.c==='e'?PAPER:(o.tint||s.c);c.lineWidth=s.w;c.beginPath();c.moveTo(p[0][0],p[0][1]);
-    if(p.length===1)c.lineTo(p[0][0]+.01,p[0][1]);for(let i=1;i<p.length;i++)c.lineTo(p[i][0],p[i][1]);c.stroke()}
-  if(f.t&&o.cap!==false){c.globalAlpha=1;c.fillStyle='#24252f';c.font='26px "Gochi Hand",cursive';c.textAlign='center';c.fillText(f.t,W/2,H-16)}
+  c.save();c.lineCap='round';c.lineJoin='round';
+  for(const s of f.s)drawStroke(c,s,k,o.alpha??1,o.tint);
   c.restore();
+  if(o.cap!==false)drawCaption(c,f.t,k);
 }
 
 // sample flipbook: a waving doodle and a bouncing ball
 function sample(){
   const circ=(cx,cy,r)=>{const a=[];for(let i=0;i<=24;i++){const t=i/24*Math.PI*2;a.push([cx+Math.cos(t)*r,cy+Math.sin(t)*r])}return a};
   const ln=(...p)=>p;
-  const S=(c,w,p)=>({c,w,p:enc(p)});
+  const S=(c,w,p)=>({c,w,p:enc(p)}),G=GRAPHITE;
   const cap=['','','hey','hey!','hey you!','hey you!','miss you','miss you ♥'];
   return cap.map((t,i)=>{
     const arm=i%2?-0.9:-0.3,ax=150,ay=110,bx=ax+Math.cos(arm)*38,by=ay+Math.sin(arm)*38;
     const bounce=Math.abs(Math.sin(i/8*Math.PI*2))*60,bxp=230+i*6;
     return{t,s:[
-      S('#24252f',3,circ(120,72,22)),S('#24252f',3,ln([112,68],[113,68])),S('#24252f',3,ln([128,68],[129,68])),
-      S('#e2402f',3,i%2?ln([110,80],[120,88],[130,80]):ln([112,82],[128,82])),
-      S('#24252f',3,ln([120,94],[120,160])),S('#24252f',3,ln([120,110],[92,138])),S('#24252f',3,ln([120,110],[ax,ay],[bx,by])),
-      S('#24252f',3,ln([120,160],[100,200])),S('#24252f',3,ln([120,160],[140,200])),
-      S('#2f5fe0',6,circ(bxp,170-bounce,12)),S('#1f9d55',4,ln([20,206],[300,206]))]}});
+      S(G,3,circ(120,72,22)),S(G,3,ln([112,68],[113,68])),S(G,3,ln([128,68],[129,68])),
+      S(INKS[1],3,i%2?ln([110,80],[120,88],[130,80]):ln([112,82],[128,82])),
+      S(G,3,ln([120,94],[120,160])),S(G,3,ln([120,110],[92,138])),S(G,3,ln([120,110],[ax,ay],[bx,by])),
+      S(G,3,ln([120,160],[100,200])),S(G,3,ln([120,160],[140,200])),
+      S(INKS[2],6,circ(bxp,170-bounce,12)),S(INKS[3],4,ln([20,206],[300,206]))]}});
 }
 
 let book={frames:sample(),fps:8},cur=0,color=INKS[0],width=3,eraser=false,onion=true,playing=null,viewing=null;
@@ -250,17 +304,21 @@ const hot=window.claude?.hot?.data;if(hot&&hot.frames)book=hot;
 window.claude?.hot?.snapshot?.(()=>({frames:clean(book.frames),fps:book.fps}));
 
 function frames(){return viewing?viewing.frames:book.frames}
+function renderBase(){ // the paper, and under it the ghost of the last page in non-photo blue
+  drawFrame(ctx,null,K);
+  if(!viewing&&onion&&cur>0&&!playing)drawFrame(ctx,frames()[cur-1],K,{paper:false,alpha:.3,tint:'#5b8fd0',cap:false});
+}
 function render(){
-  if(coverUp){drawCover(ctx,viewing);$('pgno').textContent='';return}
-  const fs=frames();drawFrame(ctx,null,K);
-  if(!viewing&&onion&&cur>0&&!playing)drawFrame(ctx,fs[cur-1],K,{paper:false,alpha:.22,tint:'#c2185b',cap:false});
+  if(coverUp){drawCover(ctx,viewing);$('pgno').textContent='';syncStack();return}
+  const fs=frames();renderBase();
   drawFrame(ctx,fs[cur],K,{paper:false});
   $('pgno').textContent=(cur+1)+'/'+fs.length;
   if(!viewing){$('capIn').value=fs[cur].t||''}
+  syncStack();
 }
 function thumbs(){
   if(viewing)return;
-  $('strip').innerHTML=book.frames.map((f,i)=>`<button class="th" data-i="${i}" aria-current="${i===cur}" aria-label="Page ${i+1}"><canvas width="192" height="144"></canvas><span>${i+1}</span></button>`).join('');
+  $('strip').innerHTML=book.frames.map((f,i)=>`<button class="th" data-i="${i}" aria-current="${i===cur}" aria-label="Page ${i+1}"><span class="pg"><canvas width="192" height="144"></canvas></span><span>${i+1}</span></button>`).join('');
   $('strip').querySelectorAll('canvas').forEach((c,i)=>drawFrame(c.getContext('2d'),book.frames[i],.6));
   const sz=JSON.stringify(clean(book.frames)).length;
   $('sizeNote').textContent=`${book.frames.length} pages · ${Math.ceil(sz/1024)} KB of a 240 KB limit`;
@@ -269,15 +327,17 @@ let saveT;function changed(){clearTimeout(saveT);saveT=setTimeout(()=>{store.set
 function select(i){cur=Math.max(0,Math.min(i,frames().length-1));render();if(!viewing){$('strip').querySelectorAll('.th').forEach((b,j)=>b.setAttribute('aria-current',j===cur));$('strip').children[cur]?.scrollIntoView({block:'nearest',inline:'nearest'})}}
 
 // drawing
-let live=null;
+// while a line is being drawn, the finished part of the page is kept as a picture and only the new line is redrawn
+let live=null;const baseCv=document.createElement('canvas');baseCv.width=W*K;baseCv.height=H*K;const bctx=baseCv.getContext('2d');
+function renderLive(){ctx.drawImage(baseCv,0,0);ctx.save();ctx.lineCap='round';ctx.lineJoin='round';drawStroke(ctx,live,K,1);ctx.restore();drawCaption(ctx,book.frames[cur].t,K)}
 const pos=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)/r.width*W,(e.clientY-r.top)/r.height*H]};
-cv.addEventListener('pointerdown',e=>{if(viewing)return;stop();cv.setPointerCapture(e.pointerId);live={c:eraser?'e':color,w:eraser?18:width,_p:[pos(e)]};book.frames[cur].s.push(live);render()});
-cv.addEventListener('pointermove',e=>{if(!live)return;const p=pos(e),q=live._p[live._p.length-1];if(Math.hypot(p[0]-q[0],p[1]-q[1])>1.2){live._p.push(p);render()}});
-const up=()=>{if(!live)return;live.p=enc(live._p);live=null;changed()};
+cv.addEventListener('pointerdown',e=>{if(viewing)return;stop();cv.setPointerCapture(e.pointerId);renderBase();drawFrame(ctx,book.frames[cur],K,{paper:false,cap:false});bctx.drawImage(cv,0,0);live={c:eraser?'e':color,w:eraser?18:width,_p:[pos(e)]};book.frames[cur].s.push(live);renderLive()});
+cv.addEventListener('pointermove',e=>{if(!live)return;const p=pos(e),q=live._p[live._p.length-1];if(Math.hypot(p[0]-q[0],p[1]-q[1])>1.2){live._p.push(p);renderLive()}});
+const up=()=>{if(!live)return;live.p=enc(live._p);live=null;render();changed()};
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 
 // tools
-$('colors').innerHTML=INKS.map((c,i)=>`<button class="sw" style="background:${c}" data-c="${c}" aria-label="Ink ${i+1}" aria-pressed="${i===0}"></button>`).join('');
+$('colors').innerHTML=INKS.map((c,i)=>`<button class="sw" style="--c:${c}" data-c="${c}" aria-label="${INK_NAMES[i]} pencil" aria-pressed="${i===0}"></button>`).join('');
 $('colors').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;color=b.dataset.c;eraser=false;$('eraser').setAttribute('aria-pressed',false);$('colors').querySelectorAll('.sw').forEach(x=>x.setAttribute('aria-pressed',x===b))};
 const setW=w=>{width=w;eraser=false;$('thin').setAttribute('aria-pressed',w===3);$('thick').setAttribute('aria-pressed',w===7);$('eraser').setAttribute('aria-pressed',false)};
 $('thin').onclick=()=>setW(3);$('thick').onclick=()=>setW(7);
@@ -295,48 +355,129 @@ $('strip').onclick=e=>{const b=e.target.closest('.th');if(b){stop();select(+b.da
 const fpsIn=$('fps');const setFps=v=>{fpsIn.value=v;$('fpsOut').textContent=v};
 fpsIn.oninput=()=>{const v=+fpsIn.value;$('fpsOut').textContent=v;if(viewing)viewing.fps=v;else{book.fps=v;changed()}if(playing){stop();play()}};
 
-// page flip: the visible page is copied into a "leaf" of N strips nested in a chain.
-// Each strip turns a little more than the one above it, so the sheet curls up from
-// the bottom edge and rolls over the glue strip while the next page shows underneath.
+// page flip: the pad is bound on its left edge and its pages are flicked off the right-hand stack from the bottom-right
+// corner. A turning page (a "leaf") is a snapshot of the page bent over a slanted cylinder, so that corner curls up first,
+// while the whole sheet swings right over the binding and lands, back up, on the stack of turned pages on the left.
+// A strip of paper parallel to the bend axis stays flat, so each strip is one affine drawImage; its shading comes from
+// its tilt to the lamp, and a blurred low-resolution silhouette is the shadow on the page beneath. The left side is seen
+// foreshortened (SQ), so the turned pages fit in the room beside the pad however narrow the screen is.
 const motionMQ=matchMedia('(prefers-reduced-motion: reduce)'),reduce=()=>motionMQ.matches;
-const N=8,SH=H*K/N,flipsEl=$('flips'),shadeEl=$('shade'),pool=[],active=[];let raf=0;
-function makeLeaf(){
-  const leaf=document.createElement('div');leaf.className='leaf';let parent=leaf;const strips=[];
-  for(let k=0;k<N;k++){const el=document.createElement('div');el.className='sl';const c=document.createElement('canvas');c.width=W*K;c.height=SH;el.appendChild(c);parent.appendChild(el);parent=el;strips.push({el,cx:c.getContext('2d'),back:false,a:-1})}
-  return{leaf,strips};
+const PW=W*K,PH=H*K,ML=Math.round(PW*.4),MT=Math.round(PH*.42),FW=PW+ML,FH=PH+MT,SD=8;
+const mkCv=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
+const padEl=$('pad'),fl=$('flips'),fx=fl.getContext('2d');fl.width=FW;fl.height=FH;
+const shCv=mkCv(Math.ceil(FW/SD),Math.ceil(FH/SD)),shx=shCv.getContext('2d'),stCv=mkCv(FW,FH),stx=stCv.getContext('2d');
+const VIEW=[-.12,-.2],SHAD=[.22,.3],LIGHT=[-.35,-.45,.82]; // screen shift per unit of height, shadow shift, lamp direction
+const BASE=2,CAP=12,restPhi=j=>(166-1.7*j)*Math.PI/180;   // the left stack: a fan of sheets, each resting a little more upright
+let SQ=.28,mDisp=BASE,stackKey='',syncKey='',lastT=0;
+const pool=[],active=[];let raf=0;
+const turned=()=>(viewing&&!coverUp?1:0)+cur,target=()=>Math.min(CAP,BASE+turned());
+function fitFlips(){ // how much room there is left of the pad decides how wide the turned pages look
+  const r=padEl.getBoundingClientRect();if(!r.width)return;
+  const R=Math.max(.06,Math.min(.38,(r.left-4)/r.width));
+  if(Math.abs(R*.92-SQ)>.004){SQ=R*.92;VIEW[0]=-.4*R;stackKey=syncKey=''}
 }
-function paintLeaf(L,src){
-  L.strips.forEach((s,k)=>{s.cx.clearRect(0,0,W*K,SH);s.cx.drawImage(src,0,k*SH,W*K,SH,0,0,W*K,SH)});
-  const g=L.strips[0].cx,gh=H*K*.07,gr=g.createLinearGradient(0,0,0,gh);gr.addColorStop(0,'rgba(233,196,60,.55)');gr.addColorStop(1,'rgba(233,196,60,0)');g.fillStyle=gr;g.fillRect(0,0,W*K,gh);
+function makeLeaf(){const f=mkCv(PW,PH),b=mkCv(PW,PH);return{f,b,fc:f.getContext('2d'),bc:b.getContext('2d')}}
+function paintLeaf(L,src,back){
+  const g=L.fc;g.drawImage(src,0,0);
+  const gr=g.createLinearGradient(0,0,PW*.08,0);gr.addColorStop(0,'rgba(70,48,24,.2)');gr.addColorStop(.4,'rgba(70,48,24,.05)');gr.addColorStop(1,'rgba(70,48,24,0)');g.fillStyle=gr;g.fillRect(0,0,PW*.08,PH);
+  const b=L.bc;b.globalAlpha=1;b.fillStyle=back||'#f1ede3';b.fillRect(0,0,PW,PH);b.globalAlpha=.09;b.drawImage(src,0,0); // the drawing shows faintly through the back
 }
 const smooth=t=>t<=0?0:t>=1?1:t*t*(3-2*t);
-function poseLeaf(L,p){
-  const LAG=.45,END=160;let prev=0;
-  for(let k=0;k<N;k++){
-    const a=END*smooth((p-LAG*(1-k/(N-1)))/(1-LAG)); // the bottom strip leads, the hinge strip lags
-    const s=L.strips[k];if(Math.abs(a-s.a)<.05){prev=s.a;continue}s.a=a;
-    s.el.style.transform=`rotateX(${(a-prev).toFixed(2)}deg)`;prev=a;
-    const back=a>90;if(back!==s.back){s.back=back;s.el.classList.toggle('back',back)}
-    const c=Math.cos(a*Math.PI/180);s.el.style.setProperty('--sh',(back?.38*(1+c):.38*(1-c)).toFixed(3));
+// where a leaf is at progress p: the bend axis (normal n, offset c), how far the sheet has swung (phi, up to its resting angle), and its flat strips
+function pose(p,end){
+  const th=.62*(1-smooth(p/.6)),nx=Math.cos(th),ny=Math.sin(th);            // the axis starts slanted, so the bottom corner leads
+  const cMax=PW*nx+PH*ny,cMin=PH*ny,c=cMax-(cMax-cMin)*(1-(1-Math.min(1,p/.6))**2); // the bend line runs from that corner to the binding
+  const kap=(1-smooth((p-.3)/.3))/(PW*.26),phi=end*smooth((p-.04)/.96);     // the curl relaxes as the sheet swings over
+  const segs=[],uEnd=cMax-c,seg=(u0,u1,ua,sa,za,sp,zp)=>segs.push({u0,u1,ua,sa,za,sp,zp});
+  if(kap<1e-5||uEnd<=.5)seg(-4e3,4e3,0,0,0,1,0);
+  else{
+    seg(-4e3,0,0,0,0,1,0);
+    const AM=2.1,du=.14/kap,ut=AM/kap;let u=0,s=0,z=0;
+    while(u<uEnd&&u<ut-1e-6){const u1=Math.min(u+du,ut),s1=Math.sin(kap*u1)/kap,z1=(1-Math.cos(kap*u1))/kap;seg(u,u1,u,s,z,(s1-s)/(u1-u),(z1-z)/(u1-u));u=u1;s=s1;z=z1}
+    if(u<uEnd)seg(u,4e3,u,s,z,Math.cos(AM),Math.sin(AM));
+  }
+  return{nx,ny,c,phi,segs,uEnd};
+}
+function drawLeaf(g,L,P,V,q,shadow){
+  const{nx,ny,c,phi,segs,uEnd}=P,cs=Math.cos(phi),sn=Math.sin(phi),C=V[1]*sn,D=V[1]*cs;
+  const m=segs.map(S=>{
+    const k=S.sp-1,ks=S.sa-S.sp*S.ua-k*c,z0=S.za-S.zp*(S.ua+c),q11=1+k*nx*nx,q12=k*nx*ny,q22=1+k*ny*ny,q1=ks*nx,q2=ks*ny,z1=S.zp*nx,z2=S.zp*ny;
+    // a strip that has crossed to the left of the binding is foreshortened
+    const um=(Math.max(S.u0,-c)+Math.min(S.u1,Math.max(uEnd,0)))/2,py=PH/2,px=(c+um-py*ny)/nx;
+    const sq=cs*(q11*px+q12*py+q1)-sn*(z1*px+z2*py+z0)<0?SQ:1,A=sq*cs+V[0]*sn,B=V[0]*cs-sq*sn;
+    const a=A*q11+B*z1,cc=A*q12+B*z2,e=A*q1+B*z0,b=q12+C*q11+D*z1,d=q22+C*q12+D*z2,f=q2+C*q1+D*z0;
+    return{S,a,b,c:cc,d,e,f,back:a*d-b*cc<0}});
+  // painter's order: along the sheet, unless the part that folds over is the one further from the eye
+  for(let i=1;i<m.length;i++)if(m[i].back!==m[i-1].back&&sn*m[i].S.sp*nx+cs*m[i].S.zp<0){m.reverse();break}
+  for(const t of m){
+    const S=t.S,T=3000,o=shadow?.8/q:.6,x0=(c+S.u0-o)*nx,y0=(c+S.u0-o)*ny,x1=(c+S.u1+o)*nx,y1=(c+S.u1+o)*ny; // strips overlap a little so no seams show
+    g.save();g.setTransform(t.a*q,t.b*q,t.c*q,t.d*q,(t.e+ML)*q,(t.f+MT)*q);
+    g.beginPath();g.moveTo(x0+ny*T,y0-nx*T);g.lineTo(x0-ny*T,y0+nx*T);g.lineTo(x1-ny*T,y1+nx*T);g.lineTo(x1+ny*T,y1-nx*T);g.closePath();g.clip();
+    if(shadow)g.fillRect(0,0,PW,PH);
+    else{
+      g.drawImage(t.back?L.b:L.f,0,0);
+      const Nx=-S.zp*nx,Ny=-S.zp*ny,Nz=S.sp,dd=LIGHT[2]-Math.abs((Nx*cs-Nz*sn)*LIGHT[0]+Ny*LIGHT[1]+(Nx*sn+Nz*cs)*LIGHT[2])/Math.hypot(S.sp,S.zp);
+      if(dd>0||t.back){g.fillStyle=`rgba(52,36,18,${Math.min(.3,Math.max(0,dd)*.38+(t.back?.05:0)).toFixed(3)})`;g.fillRect(0,0,PW,PH)}
+      else if(dd<-.02){g.fillStyle=`rgba(255,255,255,${Math.min(.4,-dd*1.4).toFixed(3)})`;g.fillRect(0,0,PW,PH)}
+    }
+    g.restore();
   }
 }
-function dropLeaf(f){f.L.leaf.style.visibility='hidden';pool.push(f.L)}
-function tick(now){
-  let sh=0;
-  for(let i=active.length-1;i>=0;i--){const f=active[i],p=Math.min(1,(now-f.t0)/f.dur);
-    if(p>=1){dropLeaf(f);active.splice(i,1);continue}
-    poseLeaf(f.L,p);f.L.leaf.style.opacity=p>.5?(1-(p-.5)/.5).toFixed(3):'1';sh=Math.max(sh,Math.sin(Math.PI*Math.min(1,p*1.3)))}
-  shadeEl.style.opacity=sh.toFixed(3);raf=active.length?requestAnimationFrame(tick):0;
-  if(!raf)shadeEl.style.opacity=0;
+// the turned pages: a fan of sheets lying back-up left of the binding. It is kept as a picture and redrawn only when it changes.
+function drawStack(){
+  const m=Math.floor(mDisp+1e-6),kraft=!!viewing&&!coverUp,key=m+'|'+kraft+'|'+SQ;
+  if(key!==stackKey){
+    stackKey=key;stx.clearRect(0,0,FW,FH);
+    for(let j=0;j<m;j++){
+      const phi=restPhi(j),cs=Math.cos(phi),sn=Math.sin(phi),ex=PW*(SQ*cs+VIEW[0]*sn),ey=PW*VIEW[1]*sn;
+      stx.beginPath();stx.moveTo(ML,MT);stx.lineTo(ML+ex,MT+ey);stx.lineTo(ML+ex,MT+PH+ey);stx.lineTo(ML,MT+PH);stx.closePath();
+      if(!j){stx.save();stx.shadowColor='rgba(40,20,5,.5)';stx.shadowBlur=20;stx.shadowOffsetX=-3;stx.shadowOffsetY=12;stx.fillStyle='#efeadf';stx.fill();stx.restore()}
+      stx.fillStyle=kraft&&j===BASE?'#b8946a':'#f1ede3';stx.fill();
+      stx.fillStyle=`rgba(52,36,18,${Math.min(.3,Math.max(0,LIGHT[2]-Math.abs(cs*LIGHT[2]-sn*LIGHT[0]))*.38+.05).toFixed(3)})`;stx.fill();
+      stx.strokeStyle='rgba(104,88,66,.5)';stx.lineWidth=1;stx.stroke();
+    }
+  }
+  fx.drawImage(stCv,0,0);
 }
-function turnPage(dur){
+function dropLeaf(f){pool.push(f.L)}
+function drawFlips(now){
+  fx.setTransform(1,0,0,1,0,0);fx.globalAlpha=1;fx.clearRect(0,0,FW,FH);
+  for(let i=active.length-1;i>=0;i--){const f=active[i];f.p=Math.max(0,Math.min(1,(now-f.t0)/f.dur));if(f.p>=1){dropLeaf(f);active.splice(i,1)}}
+  // the left stack grows as pages land on it, and falls back quickly when the book goes back to an earlier page
+  const tg=target(),dt=Math.min(50,Math.max(0,now-lastT));lastT=now;let wait=0;for(const f of active)if(f.slot<tg)wait++;
+  if(mDisp<tg-wait)mDisp=tg-wait;else if(mDisp>tg)mDisp=reduce()?tg:Math.max(tg,mDisp-dt*.05);
+  syncKey=tg+'|'+(!!viewing&&!coverUp)+'|'+SQ;
+  drawStack();
+  if(!active.length)return;
+  const end=f=>restPhi(Math.min(f.slot,Math.floor(mDisp+1e-6)));
+  for(const f of active)f.P=pose(f.p,end(f));
+  shx.setTransform(1,0,0,1,0,0);shx.clearRect(0,0,shCv.width,shCv.height);shx.fillStyle='#2a1808';
+  for(const f of active)drawLeaf(shx,f.L,f.P,SHAD,1/SD,true);
+  fx.save();fx.beginPath();fx.rect(ML,MT,PW,PH);fx.clip();fx.globalAlpha=.28;fx.drawImage(shCv,0,0,shCv.width*SD,shCv.height*SD);fx.restore();
+  const leaf=f=>{
+    if(f.P.segs.length===1&&f.p<.97)for(const[back,al]of[[.1,.15],[.05,.3]]){ // a fast, flat sheet leaves a faint trail: motion blur
+      const G=pose(f.p-back,end(f));if(G.segs.length===1){fx.globalAlpha=al;drawLeaf(fx,f.L,G,VIEW,1,false)}}
+    fx.globalAlpha=1;drawLeaf(fx,f.L,f.P,VIEW,1,false)};
+  // over the binding the page turned first lies underneath; on the right-hand side it is still on top
+  for(const f of active)if(f.P.phi>Math.PI/2)leaf(f);
+  for(let i=active.length-1;i>=0;i--)if(active[i].P.phi<=Math.PI/2)leaf(active[i]);
+}
+function tick(now){drawFlips(now);raf=active.length||mDisp>target()?requestAnimationFrame(tick):0}
+// called whenever the page shown changes: keeps the left stack, and the thickness of the pad that is left, in step with it
+function syncStack(){
+  const fs=frames().length;padEl.style.setProperty('--t',(1-.7*Math.min(1,turned()/Math.max(1,fs-1))).toFixed(2));
+  if(raf||syncKey===target()+'|'+(!!viewing&&!coverUp)+'|'+SQ)return;
+  drawFlips(performance.now());if(mDisp>target())raf=requestAnimationFrame(tick);
+}
+function turnPage(dur,back){
   if(reduce())return;
+  fitFlips();
   if(active.length>=4)dropLeaf(active.shift());
-  const L=pool.pop()||makeLeaf();paintLeaf(L,cv);L.strips.forEach(s=>s.a=-1);poseLeaf(L,0);
-  L.leaf.style.opacity='1';L.leaf.style.visibility='visible';flipsEl.appendChild(L.leaf);
-  active.push({L,t0:performance.now(),dur});if(!raf)raf=requestAnimationFrame(tick);
+  const L=pool.pop()||makeLeaf();paintLeaf(L,cv,back);
+  active.push({L,t0:performance.now(),dur:Math.max(1,dur),p:0,slot:Math.min(CAP-1,BASE+turned())});drawFlips(performance.now());if(!raf)raf=requestAnimationFrame(tick);
 }
-function clearFlips(){while(active.length)dropLeaf(active.pop());cancelAnimationFrame(raf);raf=0;shadeEl.style.opacity=0}
+function clearFlips(){while(active.length)dropLeaf(active.pop());cancelAnimationFrame(raf);raf=0;syncKey='';syncStack()}
+addEventListener('resize',()=>{fitFlips();syncStack()});
 
 // a soft paper flick made from filtered noise: no sound file to fetch
 let actx=null,noise=null,soundOn=store.get('flip.sound')??true;
@@ -355,22 +496,27 @@ setSound(soundOn);$('sound').onclick=()=>{setSound(!soundOn);wakeAudio()};
 
 // playback
 const fpsNow=()=>viewing?viewing.fps:book.fps;
-function flipTo(i,dur){if(i!==cur){turnPage(dur||Math.max(200,Math.min(600,2400/fpsNow())));flick()}select(i)}
+function flipTo(i,dur){if(i!==cur){turnPage(dur||Math.max(260,Math.min(700,3600/fpsNow())));flick()}select(i)}
 let openT=0;
 function play(){if(playing)return;if(coverUp){clearTimeout(openT);coverUp=false}$('play').textContent='Stop';playing=setInterval(()=>flipTo((cur+1)%frames().length),1000/fpsNow());render()}
 function stop(){clearTimeout(openT);coverUp=false;clearFlips();if(!playing)return;clearInterval(playing);playing=null;$('play').textContent='Play';render()}
 $('play').onclick=()=>playing?stop():play();
-addEventListener('keydown',e=>{if(e.target.matches?.('input,textarea'))return;if(e.key==='ArrowRight'){stop();if(cur<frames().length-1)flipTo(cur+1,420)}if(e.key==='ArrowLeft'){stop();select(cur-1)}});
+addEventListener('keydown',e=>{if(e.target.matches?.('input,textarea'))return;if(e.key==='ArrowRight'){stop();if(cur<frames().length-1)flipTo(cur+1,520)}if(e.key==='ArrowLeft'){stop();select(cur-1)}});
 
 // view a received flipbook: it arrives closed, with a cover, and flips open
 let backend=null,coverUp=false;
 function drawCover(c,d){
-  drawFrame(c,null,K);c.save();c.scale(K,K);c.textAlign='center';c.fillStyle='#3b3210';
-  c.font='22px "Gochi Hand",cursive';c.fillText('a flipbook for',W/2,82);
-  c.font='46px "Gochi Hand",cursive';c.fillText(String(d.to||'you').slice(0,30),W/2,128,W-40);
-  c.font='22px "Gochi Hand",cursive';c.fillStyle='#7a6512';c.fillText(`from ${String(d.from||'someone').slice(0,30)} · ${d.frames.length} pages`,W/2,164,W-40);
-  c.strokeStyle='#e2402f';c.lineWidth=2.5;c.lineCap='round';c.beginPath();c.moveTo(W/2-60,180);c.quadraticCurveTo(W/2,190,W/2+60,178);c.stroke();
-  c.font='16px Rubik,sans-serif';c.fillStyle='#7a6512';c.fillText('flipping open…',W/2,214);c.restore();
+  const k=K,g=pencil(c,GRAPHITE),mid=W/2*k;
+  c.fillStyle=KRAFT;c.fillRect(0,0,W*k,H*k);
+  c.save();c.globalAlpha=.1;c.fillStyle=pencil(c,'#5a3c1c');c.fillRect(0,0,W*k,H*k);c.restore();
+  c.save();c.translate(mid,120*k);c.rotate(-.012);c.shadowColor='rgba(60,35,10,.4)';c.shadowBlur=5*k;c.shadowOffsetY=1.5*k;c.fillStyle=PAPER;c.fillRect(-120*k,-64*k,240*k,128*k);c.restore();
+  c.save();c.textAlign='center';c.lineCap='round';
+  const say=(t,y,size,col,font)=>{c.font=size*k+'px '+(font||'"Gochi Hand",cursive');c.fillStyle=col;c.fillText(t,mid,y*k,(W-110)*k)};
+  say('a flipbook for',88,22,g);
+  say(String(d.to||'you').slice(0,30),128,46,g);
+  c.strokeStyle=pencil(c,INKS[1]);c.lineWidth=2.5*k;c.beginPath();c.moveTo(mid-60*k,141*k);c.quadraticCurveTo(mid,149*k,mid+60*k,139*k);c.stroke();
+  say(`from ${String(d.from||'someone').slice(0,30)} · ${d.frames.length} pages`,170,20,pencil(c,'#55504a'));
+  say('flipping open…',218,15,'#3d2a14','Rubik,sans-serif');c.restore();
 }
 function openView(data,id){
   stop();viewing={frames:data.frames,fps:data.fps||8,from:data.from,to:data.to,id};
@@ -380,7 +526,7 @@ function openView(data,id){
   setFps(viewing.fps);cur=0;scrollTo({top:0,behavior:'smooth'});
   const pad=$('pad');pad.classList.remove('opening');void pad.offsetWidth;pad.classList.add('opening');
   coverUp=true;render();
-  openT=setTimeout(()=>{coverUp=false;turnPage(reduce()?0:950);flick();render();openT=setTimeout(play,reduce()?300:750)},reduce()?900:700);
+  openT=setTimeout(()=>{turnPage(950,'#b8946a');coverUp=false;flick();render();openT=setTimeout(play,reduce()?300:750)},reduce()?900:700);
 }
 function closeView(){stop();viewing=null;app.classList.add('editing');app.classList.remove('viewonly');setFps(book.fps);cur=0;if(location.hash)history.replaceState(null,'',location.pathname+location.search);render();thumbs()}
 $('backBtn').onclick=closeView;
@@ -424,7 +570,7 @@ function renderMail(){
   const list=mailDocs.filter(d=>!q||(d.to||'').toLowerCase().includes(q)||(d.from||'').toLowerCase().includes(q));
   const box=$('mail');
   if(!list.length){box.innerHTML=`<p class="empty">${mailDocs.length?'No flipbooks for that name yet.':'No flipbooks yet. Send the first one.'}</p>`;return}
-  box.innerHTML=list.map(d=>`<button class="mi" data-id="${esc(d.id)}"><canvas width="144" height="108"></canvas><span><b>To ${esc(d.to)}</b><small>from ${esc(d.from)} · ${esc(String(d.pages||1))} pages · ${esc(new Date(d.created).toLocaleDateString(undefined,{month:'short',day:'numeric'}))}</small><small>${esc(d.note)}</small></span></button>`).join('');
+  box.innerHTML=list.map(d=>`<button class="mi" data-id="${esc(d.id)}"><span class="pg"><canvas width="144" height="108"></canvas></span><span><b>To ${esc(d.to)}</b><small>from ${esc(d.from)} · ${esc(String(d.pages||1))} pages · ${esc(new Date(d.created).toLocaleDateString(undefined,{month:'short',day:'numeric'}))}</small><small>${esc(d.note)}</small></span></button>`).join('');
   box.querySelectorAll('canvas').forEach((c,i)=>{try{drawFrame(c.getContext('2d'),list[i].thumb,.45)}catch(e){}});
 }
 $('who').oninput=renderMail;
@@ -492,7 +638,7 @@ async function connect(){
 }
 addEventListener('hashchange',()=>{const h=location.hash.match(/^#f-([a-z0-9]+)$/);if(h)openId(h[1])});
 
-setFps(book.fps);render();thumbs();
+fitFlips();setFps(book.fps);render();thumbs();
 document.fonts?.ready.then(render);
 const startPlay=()=>{if(!draft)play()};startPlay();
 connect();
