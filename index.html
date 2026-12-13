@@ -127,6 +127,11 @@ textarea{resize:vertical;min-height:64px}
 .linkrow input{flex:1 1 auto;font-size:14px;padding:8px;background:var(--panel)}
 @media(prefers-reduced-motion:reduce){.pad.opening{animation:none}.sw::before,.th{transition:none}}
 .linkrow button{background:var(--ink);color:var(--panel)}
+.aiPages{background:none;box-shadow:none;padding:0 2px;min-height:44px;margin-bottom:8px;color:var(--mute)}
+.aiPages input{flex:1 1 auto}
+.aibar{height:8px;border-radius:4px;background:var(--chip);margin-top:10px;overflow:hidden}
+.aibar span{display:block;height:100%;width:0;background:var(--acc);transition:width .4s}
+.status button{margin-top:8px}
 </style>
 </head>
 <body>
@@ -135,7 +140,7 @@ textarea{resize:vertical;min-height:64px}
   <header class="wrap">
     <div>
       <h1>Flipnote</h1>
-      <p data-edit>Draw a few pages, add words, flip it to check, then send it to a friend's mailbox.</p>
+      <p data-edit id="intro">Draw a few pages, add words, flip it to check, then send it to a friend's mailbox.</p>
       <p data-view id="viewSub">A flipbook came for you.</p>
     </div>
     <div class="mode">
@@ -198,6 +203,16 @@ textarea{resize:vertical;min-height:64px}
           <button id="remixBtn">Remix this one</button>
         </div>
       </div>
+
+      <form class="card" id="aiForm" data-edit hidden>
+        <h2>Let AI draw it</h2>
+        <label class="fld">Your message<textarea id="aiMsg" maxlength="200" required placeholder="Happy birthday Grandma! Can't wait to see you Sunday."></textarea></label>
+        <label class="speed aiPages" for="aiPages">Pages <input type="range" id="aiPages" min="8" max="16" value="12"><span id="aiPagesOut">12</span></label>
+        <button class="primary" id="aiBtn" type="submit" style="width:100%">Draw my flipbook</button>
+        <div class="aibar" id="aiBar" hidden><span id="aiFill"></span></div>
+        <p class="status" id="aiStatus" hidden></p>
+        <p class="note">AI draws every page in pencil. You can change anything before you send it.</p>
+      </form>
 
       <form class="card" id="sendForm" data-edit>
         <h2>Send it</h2>
@@ -270,7 +285,9 @@ function drawStroke(c,s,k,a,tint){
 }
 function drawCaption(c,t,k){
   if(!t)return;
-  c.save();c.globalAlpha=1;c.translate(W/2*k,(H-16)*k);c.rotate(-.012);c.fillStyle=pencil(c,GRAPHITE);c.font=26*k+'px "Gochi Hand",cursive';c.textAlign='center';c.fillText(t,0,0);c.restore();
+  c.save();c.globalAlpha=1;c.translate(W/2*k,(H-16)*k);c.rotate(-.012);c.fillStyle=pencil(c,GRAPHITE);c.font=26*k+'px "Gochi Hand",cursive';c.textAlign='center';
+  const fit=(W-20)*k/c.measureText(t).width;if(fit<1)c.font=Math.max(14,26*fit)*k+'px "Gochi Hand",cursive'; // long captions shrink to fit the page
+  c.fillText(t,0,0,(W-12)*k);c.restore();
 }
 function drawFrame(c,f,k,o={}){
   if(o.paper!==false){c.fillStyle=PAPER;c.fillRect(0,0,W*k,H*k)}
@@ -565,6 +582,32 @@ $('sendForm').addEventListener('submit',async e=>{
   $('sendBtn').disabled=false;
 });
 
+// AI flipbook: a message in, pencil pages out, ready to edit
+$('aiPages').oninput=()=>$('aiPagesOut').textContent=$('aiPages').value;
+$('aiForm').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const message=$('aiMsg').value.trim(),pages=+$('aiPages').value,st=$('aiStatus'),bar=$('aiBar'),fill=$('aiFill');
+  st.hidden=false;
+  if(!message){st.textContent='Write a message first.';return}
+  if(backend.locked&&!backend.authed){st.textContent='Enter the passcode in the Mailbox first, then try again.';$('pass').focus();return}
+  $('aiBtn').disabled=true;bar.hidden=false;fill.style.width='3%';
+  st.textContent='Planning the pages… this takes about a minute.';
+  try{
+    const b=await backend.draw(message,pages,(n,of)=>{fill.style.width=Math.max(3,n/of*100)+'%';if(n)st.textContent=`Drawing page ${n} of ${of}…`});
+    const old={frames:clean(book.frames),fps:book.fps};
+    stop();book={frames:b.frames,fps:b.fps};setFps(b.fps);cur=0;thumbs();select(0);changed();
+    if(!$('msg').value.trim())$('msg').value=message;
+    st.innerHTML=`Your flipbook is ready: ${b.frames.length} pages. Change anything you like, then send it.<br><button type="button" id="aiUndo">Bring back my old pages</button>`;
+    $('aiUndo').onclick=()=>{stop();book=old;setFps(old.fps);cur=0;thumbs();select(0);changed();st.textContent='Your old pages are back.'};
+    document.getElementById('pad').scrollIntoView?.({block:'nearest',behavior:reduce()?'auto':'smooth'});
+    play();
+  }catch(err){
+    if(err.status===401){backend.authed=false;openMailbox()}
+    st.textContent=err.status===401?'Enter the passcode in the Mailbox first, then try again.':err.status===429||err.status===400||err.status===200||err.status===404?err.message:'Could not reach the drawing service. Check your connection and try again.';
+  }
+  $('aiBtn').disabled=false;bar.hidden=true;
+});
+
 // mailbox
 let mailDocs=[];
 function renderMail(){
@@ -599,6 +642,23 @@ function serverBackend(sess){
     async login(passcode){const j=await api('/api/session',{method:'POST',body:JSON.stringify({passcode})});return this.authed=!!j.authed},
     async book(id){try{return(await api('/api/books/'+encodeURIComponent(id))).book}catch(e){if(e.status===404)return null;throw e}},
     async send(b){return(await api('/api/books',{method:'POST',body:JSON.stringify(b)})).id},
+    generate:!!sess.generate,
+    // AI flipbook: the reply is one JSON object per line: progress, then the book or an error
+    async draw(message,pages,onProgress){
+      const r=await fetch('/api/generate',{method:'POST',credentials:'same-origin',headers:{'content-type':'application/json'},body:JSON.stringify({message,pages})});
+      if(!r.ok){let j={};try{j=await r.json()}catch(e){}throw Object.assign(new Error(j.error||'Request failed'),{status:r.status})}
+      const rd=r.body.getReader(),td=new TextDecoder();let buf='';
+      for(;;){
+        const{value,done}=await rd.read();buf+=td.decode(value||new Uint8Array(),{stream:!done});
+        let i;while((i=buf.indexOf('\n'))>=0){
+          const line=buf.slice(0,i).trim();buf=buf.slice(i+1);if(!line)continue;
+          const o=JSON.parse(line);
+          if(o.error)throw Object.assign(new Error(o.error),{status:200});
+          if(o.book)return o.book;
+          if('progress' in o)onProgress(o.progress,o.pages);
+        }
+        if(done)throw Object.assign(new Error('The drawing stopped part way. Try again.'),{status:200});
+      }},
     watch(onList,onErr){
       // the list loads once, then new flipbooks arrive over server-sent events; it reloads after a reconnect
       let list=[],es=null,poll=0,opened=false;
@@ -635,6 +695,7 @@ async function connect(){
   }
   const h=location.hash.match(/^#f-([a-z0-9]+)$/);if(h)openId(h[1]);
   if(!backend){$('mail').innerHTML='<p class="empty">The mailbox opens when this page is served by the Flipnote server (or viewed on Claude). Drawing and playback work here.</p>';return}
+  if(backend.generate){$('aiForm').hidden=false;$('intro').textContent='Type a message and let AI draw the pages, or draw your own. Flip it to check, then send it to a friend’s mailbox.'}
   if(backend.kind==='server')$('mailNote').textContent='After you send, you get a link to give your friend. Anyone with the passcode can also find flipbooks here under their name.';
   openMailbox();
 }

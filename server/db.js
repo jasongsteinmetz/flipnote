@@ -16,6 +16,7 @@ export function openDb(file, { maxBooks = 2000 } = {}) {
     CREATE INDEX IF NOT EXISTS flips_created ON flips(created DESC);
     CREATE INDEX IF NOT EXISTS books_created ON books(created);
     CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS counters (k TEXT PRIMARY KEY, n INTEGER NOT NULL);
   `);
 
   const q = {
@@ -30,6 +31,8 @@ export function openDb(file, { maxBooks = 2000 } = {}) {
     getMeta: db.prepare('SELECT v FROM meta WHERE k = ?'),
     setMeta: db.prepare('INSERT INTO meta (k, v) VALUES (?, ?) ON CONFLICT(k) DO NOTHING'),
     ping: db.prepare('SELECT 1 ok'),
+    bump: db.prepare('INSERT INTO counters (k, n) VALUES (?, 1) ON CONFLICT(k) DO UPDATE SET n = n + 1 RETURNING n'),
+    unbump: db.prepare('UPDATE counters SET n = MAX(n - 1, 0) WHERE k = ?'),
   };
 
   return {
@@ -61,6 +64,13 @@ export function openDb(file, { maxBooks = 2000 } = {}) {
       q.setMeta.run(k, make());
       return q.getMeta.get(k).v;
     },
+    /** Adds one to a counter unless that would pass limit; returns true if it was counted. */
+    take(k, limit) {
+      if (Number(q.bump.get(k).n) <= limit) return true;
+      q.unbump.run(k);
+      return false;
+    },
+    give(k) { q.unbump.run(k); },
     ping: () => q.ping.get().ok === 1,
     close: () => db.close(),
   };

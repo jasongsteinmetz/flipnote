@@ -1,9 +1,10 @@
-// Flipnote HTTP server: serves index.html and a small JSON API. No dependencies beyond Node.
+// Flipnote HTTP server: serves index.html and a small JSON API.
 import http from 'node:http';
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { openDb } from './db.js';
-import { validateSend, Invalid } from './validate.js';
+import { validateSend, validateFrames, validateMessage, Invalid } from './validate.js';
+import { PAGES, MESSAGE_MAX, GenerateError } from './generate.js';
 
 const ID = /^[a-z0-9]{12,32}$/;
 const COOKIE = 'fn_auth';
@@ -17,6 +18,9 @@ export function createApp(opts = {}) {
     maxBooks: opts.maxBooks ?? 2000,
     sendsPerHour: opts.sendsPerHour ?? 30,
     sendsPerMinute: opts.sendsPerMinute ?? 6,
+    generator: opts.generator ?? null, // async ({ message, pages, onProgress, signal }) => { fps, frames }
+    generateDaily: opts.generateDaily ?? 20, // AI flipbooks per day, whole server
+    generatePerHour: opts.generatePerHour ?? 6, // per visitor address
     htmlFile: opts.htmlFile ?? new URL('../index.html', import.meta.url),
     log: opts.log ?? console,
   };
@@ -162,16 +166,16 @@ export function createApp(opts = {}) {
     if (m !== 'GET' && m !== 'HEAD' && !sameOrigin(req)) return send(res, 403, { error: 'Cross-site request refused' });
 
     if (path === '/api/session') {
-      if (m === 'GET') return send(res, 200, { locked, authed: authed(req) });
+      if (m === 'GET') return send(res, 200, { locked, authed: authed(req), generate: !!cfg.generator });
       if (m === 'POST') {
         const wait = limit('login', req, 8, 15 * 60_000);
         if (wait) return tooMany(res, wait);
         const body = await readJson(req);
-        if (!locked) return send(res, 200, { locked, authed: true });
+        if (!locked) return send(res, 200, { locked, authed: true, generate: !!cfg.generator });
         if (typeof body?.passcode !== 'string' || !same(body.passcode, cfg.passcode)) return send(res, 401, { error: 'That passcode is not right.' });
-        return send(res, 200, { locked, authed: true }, { 'set-cookie': cookie(req, token, 60 * 60 * 24 * 365) });
+        return send(res, 200, { locked, authed: true, generate: !!cfg.generator }, { 'set-cookie': cookie(req, token, 60 * 60 * 24 * 365) });
       }
-      if (m === 'DELETE') return send(res, 200, { locked, authed: !locked }, { 'set-cookie': cookie(req, '', 0) });
+      if (m === 'DELETE') return send(res, 200, { locked, authed: !locked, generate: !!cfg.generator }, { 'set-cookie': cookie(req, '', 0) });
     }
 
     if (path === '/api/flips' && m === 'GET') {
@@ -215,6 +219,39 @@ export function createApp(opts = {}) {
       db.send(id, book, flip);
       announce({ id, ...flip });
       return send(res, 201, { id });
+    }
+
+    // AI flipbook: a message in, pages out. The reply is newline-delimited JSON so the page can
+    // show progress: {"progress":n,"pages":N} lines, then {"book":{fps,frames}} or {"error":"..."}.
+    if (path === '/api/generate' && m === 'POST') {
+      if (!cfg.generator) return send(res, 404, { error: 'AI flipbooks are not set up on this server.' });
+      if (!authed(req)) return send(res, 401, { error: 'Enter the passcode to make AI flipbooks.' });
+      const wait = limit('generate', req, cfg.generatePerHour, 60 * 60_000);
+      if (wait) return tooMany(res, wait);
+      const body = await readJson(req);
+      const message = validateMessage(body?.message, MESSAGE_MAX);
+      const pages = Number.isInteger(body?.pages) && body.pages >= PAGES.min && body.pages <= PAGES.max ? body.pages : PAGES.default;
+      const day = 'generate:' + new Date().toISOString().slice(0, 10);
+      if (!db.take(day, cfg.generateDaily)) return send(res, 429, { error: "Today's AI flipbooks are used up. Try again tomorrow, or draw one by hand." });
+
+      res.writeHead(200, { ...base, 'content-type': 'application/x-ndjson; charset=utf-8', 'cache-control': 'no-store', 'x-accel-buffering': 'no' });
+      const line = (o) => { if (!res.writableEnded) res.write(JSON.stringify(o) + '\n'); };
+      const ac = new AbortController();
+      res.on('close', () => { if (!res.writableFinished) ac.abort(); }); // the visitor left: stop paying for it
+      const keepAlive = setInterval(() => line({ wait: true }), 10_000); // keeps the proxy from timing out
+      line({ progress: 0, pages });
+      try {
+        const out = await cfg.generator({ message, pages, signal: ac.signal, onProgress: (n) => line({ progress: n, pages }) });
+        line({ book: { fps: out.fps, frames: validateFrames(out.frames) } });
+      } catch (e) {
+        if (e instanceof GenerateError && e.status === 503) db.give(day); // nothing was drawn or billed
+        if (!(e instanceof GenerateError) && !ac.signal.aborted) cfg.log.error(e);
+        line({ error: e instanceof GenerateError || e instanceof Invalid ? e.message : 'Something went wrong while drawing. Try again.' });
+      } finally {
+        clearInterval(keepAlive);
+        res.end();
+      }
+      return;
     }
 
     return send(res, m === 'GET' ? 404 : 405, { error: 'Not found' });

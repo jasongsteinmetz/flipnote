@@ -1,4 +1,4 @@
-# Flipnote: one small Node server, no npm dependencies (SQLite comes from node:sqlite)
+# Flipnote: one small Node server (SQLite comes from node:sqlite; the Anthropic SDK draws AI flipbooks)
 FROM node:lts-alpine
 
 ENV NODE_ENV=production \
@@ -6,7 +6,9 @@ ENV NODE_ENV=production \
     DATA_DIR=/app/data
 
 WORKDIR /app
-COPY package.json index.html ./
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev && npm cache clean --force
+COPY index.html ./
 COPY server ./server
 
 # the node user owns the data volume; the code stays read-only to it

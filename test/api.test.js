@@ -38,7 +38,7 @@ test('health and page', async () => {
 });
 
 test('mailbox and sending need the passcode', async () => {
-  assert.deepEqual(await (await fetch(base + '/api/session')).json(), { locked: true, authed: false });
+  assert.deepEqual(await (await fetch(base + '/api/session')).json(), { locked: true, authed: false, generate: false });
   assert.equal((await fetch(base + '/api/flips')).status, 401);
   assert.equal((await fetch(base + '/api/events')).status, 401);
   assert.equal((await json('POST', '/api/books', book())).status, 401);
