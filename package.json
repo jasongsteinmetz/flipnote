@@ -10,5 +10,8 @@
   "scripts": {
     "start": "node --env-file-if-exists=.env server/server.js",
     "test": "node --test test/"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.20.0"
   }
 }

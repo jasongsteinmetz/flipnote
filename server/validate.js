@@ -55,15 +55,25 @@ export function validateSend(body) {
   const to = text(body.to, 'To', LIMITS.name, { required: true });
   const note = text(body.note, 'Note', LIMITS.note, { multiline: true });
   const fps = Number.isInteger(body.fps) && body.fps >= 2 && body.fps <= 16 ? body.fps : fail('Speed must be 2 to 16 pages a second');
-  if (!Array.isArray(body.frames) || !body.frames.length) fail('A flipbook needs at least one page');
-  if (body.frames.length > LIMITS.frames) fail(`A flipbook can have at most ${LIMITS.frames} pages`);
-  const frames = body.frames.map(frame);
-  if (JSON.stringify(frames).length > LIMITS.bytes) fail('This flipbook is too big to send. Try fewer pages or simpler drawings.');
+  const frames = validateFrames(body.frames);
   const created = Date.now();
   return {
     book: { from, to, note, fps, frames, created },
     flip: { from, to, note: [...note].slice(0, LIMITS.indexNote).join(''), created, pages: frames.length, thumb: frames[0] },
   };
+}
+
+export function validateFrames(list) {
+  if (!Array.isArray(list) || !list.length) fail('A flipbook needs at least one page');
+  if (list.length > LIMITS.frames) fail(`A flipbook can have at most ${LIMITS.frames} pages`);
+  const frames = list.map(frame);
+  if (JSON.stringify(frames).length > LIMITS.bytes) fail('This flipbook is too big to send. Try fewer pages or simpler drawings.');
+  return frames;
+}
+
+/** The message someone types for an AI-made flipbook. */
+export function validateMessage(v, max) {
+  return text(v, 'Message', max, { required: true, multiline: true });
 }
 
 export { Invalid };
