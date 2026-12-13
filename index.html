@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Flipnote messenger</title>
+<meta name="claude:search" content="A flipbook messenger: draw a short animation frame by frame on a sticky-note pad, add a caption, and send it to a friend's mailbox. Friends open their flipbook and watch the pages flip. Like a pocket flipbook or a doodle animation app.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Gochi+Hand&family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday, playful but tidy
+   IDEA a sticky-note pad you thumb through: each note is a frame, flipping upward from its glue strip
+   PICTURE the yellow pad itself, large, live: you draw on it and it flips when played
+   COLOUR cobalt ground, sticky-note yellow, graphite ink, one coral accent
+   TYPE Gochi Hand for captions and headings + Rubik for controls
+   LAYOUT laptop: pad left (big), send + mailbox column right; phone: title, pad, tools, frames, send, mailbox */
+:root{color-scheme:light dark;--bg:light-dark(#2440c9,#0f1a52);--on:#fff;--panel:light-dark(#fff,#18235a);--ink:light-dark(#1d1f2b,#eef0ff);--mute:light-dark(#5b6075,#aab1d8);--line:light-dark(#dde1ef,#2c3878);--paper:#ffe066;--paper2:#f5d24f;--glue:#e9c43c;--acc:#ff5d4a;--accInk:#fff;--chip:light-dark(#eef1fb,#222e6e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--on);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(18px,3vw,36px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+header.wrap{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+h1{font:400 clamp(40px,5vw,52px)/1.05 "Gochi Hand",cursive;margin:0;letter-spacing:-.01em}
+header p{margin:4px 0 0;opacity:.85;max-width:52ch}
+.mode{display:flex;gap:8px}
+.grid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:clamp(16px,2.4vw,32px);align-items:start}
+.stage{display:flex;flex-direction:column;gap:14px}
+.pad{position:relative;aspect-ratio:4/3;perspective:1400px;margin:0 6px 14px 0}
+.pad::before,.pad::after{content:"";position:absolute;inset:0;background:var(--paper2);border-radius:4px;z-index:0}
+.pad::before{transform:translate(5px,6px)}
+.pad::after{transform:translate(10px,12px);background:#dcbb3e}
+.pad canvas{position:absolute;inset:0;width:100%;height:100%;border-radius:4px;z-index:1;touch-action:none;display:block}
+#cv{cursor:crosshair;box-shadow:0 1px 0 rgba(0,0,0,.08)}
+#flip{z-index:3;pointer-events:none;transform-origin:50% 0;backface-visibility:hidden}
+.glue{position:absolute;left:0;right:0;top:0;height:7%;background:linear-gradient(var(--glue),transparent);opacity:.55;z-index:2;pointer-events:none;border-radius:4px 4px 0 0}
+.pgno{position:absolute;right:12px;bottom:8px;z-index:2;font:20px "Gochi Hand",cursive;color:#7a6512;pointer-events:none}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.grp{display:flex;gap:6px;align-items:center;background:var(--panel);color:var(--ink);padding:6px;border-radius:12px}
+button,.btn{font:500 15px Rubik,system-ui,sans-serif;border:0;border-radius:9px;padding:0 14px;min-height:44px;background:var(--chip);color:var(--ink);cursor:pointer;white-space:nowrap}
+button:hover{filter:brightness(.96)}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button[aria-pressed=true]{background:var(--ink);color:var(--panel)}
+button.primary{background:var(--acc);color:var(--accInk);font-weight:700}
+button.ghost{background:transparent;color:var(--on);border:2px solid rgba(255,255,255,.55)}
+button:disabled{opacity:.45;cursor:default}
+.sw{width:32px;height:32px;min-height:32px;padding:0;border-radius:50%;border:3px solid transparent}
+.sw[aria-pressed=true]{border-color:var(--ink);background:inherit;outline:2px solid var(--panel);outline-offset:-5px}
+.cap{flex:1 1 220px;display:flex;gap:8px;align-items:center;background:var(--panel);color:var(--ink);padding:6px 6px 6px 12px;border-radius:12px}
+.cap label{font-size:14px;color:var(--mute);white-space:nowrap;flex:none}
+input,textarea{font:16px Rubik,system-ui,sans-serif;color:var(--ink);background:transparent;border:1.5px solid var(--line);border-radius:9px;padding:9px 10px;width:100%}
+.cap input{border:0;padding:8px 4px}
+.strip{display:flex;gap:10px;overflow-x:auto;padding:4px 2px 10px;scroll-snap-type:x proximity}
+.th{flex:0 0 auto;width:96px;scroll-snap-align:start;border:0;padding:0;background:none;min-height:0;position:relative;border-radius:6px}
+.th canvas{width:96px;height:72px;display:block;border-radius:5px;outline:3px solid transparent}
+.th[aria-current=true] canvas{outline-color:var(--acc)}
+.th span{position:absolute;left:6px;bottom:3px;font:15px "Gochi Hand",cursive;color:#7a6512}
+.frow{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+.speed{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--ink);background:var(--panel);border-radius:12px;padding:6px 12px;min-height:56px}
+input[type=range]{width:120px;accent-color:var(--acc);border:0;padding:0}
+.side{display:flex;flex-direction:column;gap:16px}
+.card{background:var(--panel);color:var(--ink);border-radius:16px;padding:18px}
+.card h2{font:400 30px/1.05 "Gochi Hand",cursive;margin:0 0 10px}
+.f2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.fld{display:flex;flex-direction:column;gap:4px;margin-bottom:10px;font-size:14px;color:var(--mute)}
+textarea{resize:vertical;min-height:64px}
+.note{font-size:14px;color:var(--mute);margin:8px 0 0}
+.status{font-size:15px;margin:10px 0 0;padding:10px 12px;border-radius:10px;background:var(--chip)}
+.status b{font-weight:700}
+.mfilter{margin-bottom:10px}
+.mail{display:flex;flex-direction:column;gap:8px;max-height:460px;overflow:auto}
+.mi{display:grid;grid-template-columns:72px minmax(0,1fr);gap:12px;align-items:center;text-align:left;background:var(--chip);padding:8px;border-radius:12px;min-height:0;white-space:normal}
+.mi canvas{width:72px;height:54px;border-radius:4px;display:block}
+.mi b{display:block;font-weight:700}
+.mi small{color:var(--mute);display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.empty{color:var(--mute);font-size:15px;padding:8px 2px}
+.letter{background:var(--paper);color:#3b3210;border-radius:4px;padding:16px 18px;font:24px/1.2 "Gochi Hand",cursive;transform:rotate(-1deg)}
+.letter small{display:block;font:14px Rubik,sans-serif;color:#7a6512;margin-bottom:6px}
+.viewonly [data-edit]{display:none!important}
+.editing [data-view]{display:none!important}
+.viewonly #cv{cursor:default}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}.mail{max-height:none}}
+@media(max-width:420px){.f2{grid-template-columns:minmax(0,1fr)}.grp{flex-wrap:wrap}}
+@media(prefers-reduced-motion:reduce){#flip{display:none}}
+</style>
+</head>
+<body>
+
+<div class="band editing" id="app">
+  <header class="wrap">
+    <div>
+      <h1>Flipnote</h1>
+      <p data-edit>Draw a few pages, add words, flip it to check, then send it to a friend's mailbox.</p>
+      <p data-view id="viewSub">A flipbook came for you.</p>
+    </div>
+    <div class="mode">
+      <button class="ghost" data-view id="backBtn">Make your own</button>
+    </div>
+  </header>
+
+  <div class="wrap grid">
+    <section class="stage">
+      <div class="pad" id="pad">
+        <canvas id="cv" width="640" height="480" aria-label="Drawing page"></canvas>
+        <canvas id="flip" width="640" height="480" hidden></canvas>
+        <div class="glue"></div>
+        <div class="pgno" id="pgno">1/1</div>
+      </div>
+
+      <div class="tools" data-edit>
+        <div class="grp" role="group" aria-label="Pen colour" id="colors"></div>
+        <div class="grp" role="group" aria-label="Tool">
+          <button id="thin" aria-pressed="true">Fine</button>
+          <button id="thick" aria-pressed="false">Bold</button>
+          <button id="eraser" aria-pressed="false">Eraser</button>
+        </div>
+        <div class="grp">
+          <button id="undo">Undo</button>
+          <button id="clear">Clear page</button>
+        </div>
+      </div>
+
+      <div class="tools" data-edit>
+        <div class="cap"><label for="capIn">Words on this page</label><input id="capIn" maxlength="40" placeholder="Optional caption"></div>
+      </div>
+
+      <div class="frow">
+        <div class="tools">
+          <button class="primary" id="play">Play</button>
+          <button id="onion" aria-pressed="true" data-edit>Ghost of last page</button>
+        </div>
+        <label class="speed" for="fps">Speed <input type="range" id="fps" min="2" max="16" value="8"><span id="fpsOut">8</span>&nbsp;pages/s</label>
+      </div>
+
+      <div data-edit>
+        <div class="strip" id="strip" aria-label="Pages"></div>
+        <div class="tools">
+          <button id="addBlank">New page</button>
+          <button id="addCopy">Copy this page</button>
+          <button id="del">Delete page</button>
+          <button id="left" aria-label="Move page earlier">◀ Move</button>
+          <button id="right" aria-label="Move page later">Move ▶</button>
+        </div>
+      </div>
+    </section>
+
+    <aside class="side">
+      <div class="card" data-view>
+        <div class="letter" id="letter"></div>
+        <div class="tools" style="margin-top:14px">
+          <button class="primary" id="replyBtn">Reply with a flipbook</button>
+          <button id="remixBtn">Remix this one</button>
+        </div>
+      </div>
+
+      <form class="card" id="sendForm" data-edit>
+        <h2>Send it</h2>
+        <div class="f2">
+          <label class="fld">From<input id="from" maxlength="30" autocomplete="nickname" required></label>
+          <label class="fld">To<input id="to" maxlength="30" required></label>
+        </div>
+        <label class="fld">A note with it<textarea id="msg" maxlength="200" placeholder="Optional"></textarea></label>
+        <button class="primary" id="sendBtn" type="submit" style="width:100%">Send flipbook</button>
+        <p class="status" id="sendStatus" hidden></p>
+        <p class="note" id="sizeNote"></p>
+      </form>
+
+      <div class="card">
+        <h2>Mailbox</h2>
+        <input class="mfilter" id="who" placeholder="Show flipbooks for a name" aria-label="Filter by name">
+        <div class="mail" id="mail"><p class="empty">Opening the mailbox…</p></div>
+        <p class="note">Your friend opens this same page and finds their flipbook here under their name.</p>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<script>
+{
+const W=320,H=240,K=2,PAPER='#ffe066';
+const INKS=['#24252f','#e2402f','#2f5fe0','#1f9d55','#b04fd6'];
+const $=id=>document.getElementById(id);
+const cv=$('cv'),ctx=cv.getContext('2d'),fl=$('flip'),fctx=fl.getContext('2d'),app=$('app');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+// stroke points <-> compact base36 string (2 chars per coord)
+const enc=pts=>pts.map(([x,y])=>Math.round(x*4).toString(36).padStart(2,'0')+Math.round(y*4).toString(36).padStart(2,'0')).join('');
+const dec=s=>{const o=[];for(let i=0;i+3<s.length;i+=4)o.push([parseInt(s.slice(i,i+2),36)/4,parseInt(s.slice(i+2,i+4),36)/4]);return o};
+const pts=s=>s._p||(s._p=dec(s.p||''));
+const clean=frames=>frames.map(f=>({t:f.t||'',s:f.s.map(s=>({c:s.c,w:s.w,p:s.p||enc(s._p||[])}))}));
+
+function drawFrame(c,f,k,o={}){
+  if(o.paper!==false){c.fillStyle=PAPER;c.fillRect(0,0,W*k,H*k)}
+  if(!f)return;
+  c.save();c.scale(k,k);c.lineCap='round';c.lineJoin='round';c.globalAlpha=o.alpha??1;
+  for(const s of f.s){const p=pts(s);if(!p.length)continue;
+    c.strokeStyle=s.c==='e'?PAPER:(o.tint||s.c);c.lineWidth=s.w;c.beginPath();c.moveTo(p[0][0],p[0][1]);
+    if(p.length===1)c.lineTo(p[0][0]+.01,p[0][1]);for(let i=1;i<p.length;i++)c.lineTo(p[i][0],p[i][1]);c.stroke()}
+  if(f.t&&o.cap!==false){c.globalAlpha=1;c.fillStyle='#24252f';c.font='26px "Gochi Hand",cursive';c.textAlign='center';c.fillText(f.t,W/2,H-16)}
+  c.restore();
+}
+
+// sample flipbook: a waving doodle and a bouncing ball
+function sample(){
+  const circ=(cx,cy,r)=>{const a=[];for(let i=0;i<=24;i++){const t=i/24*Math.PI*2;a.push([cx+Math.cos(t)*r,cy+Math.sin(t)*r])}return a};
+  const ln=(...p)=>p;
+  const S=(c,w,p)=>({c,w,p:enc(p)});
+  const cap=['','','hey','hey!','hey you!','hey you!','miss you','miss you ♥'];
+  return cap.map((t,i)=>{
+    const arm=i%2?-0.9:-0.3,ax=150,ay=110,bx=ax+Math.cos(arm)*38,by=ay+Math.sin(arm)*38;
+    const bounce=Math.abs(Math.sin(i/8*Math.PI*2))*60,bxp=230+i*6;
+    return{t,s:[
+      S('#24252f',3,circ(120,72,22)),S('#24252f',3,ln([112,68],[113,68])),S('#24252f',3,ln([128,68],[129,68])),
+      S('#e2402f',3,i%2?ln([110,80],[120,88],[130,80]):ln([112,82],[128,82])),
+      S('#24252f',3,ln([120,94],[120,160])),S('#24252f',3,ln([120,110],[92,138])),S('#24252f',3,ln([120,110],[ax,ay],[bx,by])),
+      S('#24252f',3,ln([120,160],[100,200])),S('#24252f',3,ln([120,160],[140,200])),
+      S('#2f5fe0',6,circ(bxp,170-bounce,12)),S('#1f9d55',4,ln([20,206],[300,206]))]}});
+}
+
+let book={frames:sample(),fps:8},cur=0,color=INKS[0],width=3,eraser=false,onion=true,playing=null,viewing=null;
+const draft=store.get('flip.draft');if(draft&&draft.frames&&draft.frames.length)book=draft;
+const hot=window.claude?.hot?.data;if(hot&&hot.frames)book=hot;
+window.claude?.hot?.snapshot?.(()=>({frames:clean(book.frames),fps:book.fps}));
+
+function frames(){return viewing?viewing.frames:book.frames}
+function render(){
+  const fs=frames();drawFrame(ctx,null,K);
+  if(!viewing&&onion&&cur>0&&!playing)drawFrame(ctx,fs[cur-1],K,{paper:false,alpha:.22,tint:'#c2185b',cap:false});
+  drawFrame(ctx,fs[cur],K,{paper:false});
+  $('pgno').textContent=(cur+1)+'/'+fs.length;
+  if(!viewing){$('capIn').value=fs[cur].t||''}
+}
+function thumbs(){
+  if(viewing)return;
+  $('strip').innerHTML=book.frames.map((f,i)=>`<button class="th" data-i="${i}" aria-current="${i===cur}" aria-label="Page ${i+1}"><canvas width="192" height="144"></canvas><span>${i+1}</span></button>`).join('');
+  $('strip').querySelectorAll('canvas').forEach((c,i)=>drawFrame(c.getContext('2d'),book.frames[i],.6));
+  const sz=JSON.stringify(clean(book.frames)).length;
+  $('sizeNote').textContent=`${book.frames.length} pages · ${Math.ceil(sz/1024)} KB of a 240 KB limit`;
+}
+let saveT;function changed(){clearTimeout(saveT);saveT=setTimeout(()=>{store.set('flip.draft',{frames:clean(book.frames),fps:book.fps});thumbs()},250)}
+function select(i){cur=Math.max(0,Math.min(i,frames().length-1));render();if(!viewing){$('strip').querySelectorAll('.th').forEach((b,j)=>b.setAttribute('aria-current',j===cur));$('strip').children[cur]?.scrollIntoView({block:'nearest',inline:'nearest'})}}
+
+// drawing
+let live=null;
+const pos=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)/r.width*W,(e.clientY-r.top)/r.height*H]};
+cv.addEventListener('pointerdown',e=>{if(viewing)return;stop();cv.setPointerCapture(e.pointerId);live={c:eraser?'e':color,w:eraser?18:width,_p:[pos(e)]};book.frames[cur].s.push(live);render()});
+cv.addEventListener('pointermove',e=>{if(!live)return;const p=pos(e),q=live._p[live._p.length-1];if(Math.hypot(p[0]-q[0],p[1]-q[1])>1.2){live._p.push(p);render()}});
+const up=()=>{if(!live)return;live.p=enc(live._p);live=null;changed()};
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+
+// tools
+$('colors').innerHTML=INKS.map((c,i)=>`<button class="sw" style="background:${c}" data-c="${c}" aria-label="Ink ${i+1}" aria-pressed="${i===0}"></button>`).join('');
+$('colors').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;color=b.dataset.c;eraser=false;$('eraser').setAttribute('aria-pressed',false);$('colors').querySelectorAll('.sw').forEach(x=>x.setAttribute('aria-pressed',x===b))};
+const setW=w=>{width=w;eraser=false;$('thin').setAttribute('aria-pressed',w===3);$('thick').setAttribute('aria-pressed',w===7);$('eraser').setAttribute('aria-pressed',false)};
+$('thin').onclick=()=>setW(3);$('thick').onclick=()=>setW(7);
+$('eraser').onclick=()=>{eraser=!eraser;$('eraser').setAttribute('aria-pressed',eraser)};
+$('undo').onclick=()=>{book.frames[cur].s.pop();render();changed()};
+let clearArm=0;$('clear').onclick=()=>{if(Date.now()-clearArm>2500){clearArm=Date.now();$('clear').textContent='Tap again to clear';setTimeout(()=>$('clear').textContent='Clear page',2500);return}book.frames[cur]={s:[],t:''};clearArm=0;$('clear').textContent='Clear page';render();changed()};
+$('capIn').oninput=e=>{book.frames[cur].t=e.target.value;render();changed()};
+$('onion').onclick=()=>{onion=!onion;$('onion').setAttribute('aria-pressed',onion);render()};
+$('addBlank').onclick=()=>{book.frames.splice(cur+1,0,{s:[],t:''});thumbs();select(cur+1);changed()};
+$('addCopy').onclick=()=>{const f=clean([book.frames[cur]])[0];book.frames.splice(cur+1,0,f);thumbs();select(cur+1);changed()};
+$('del').onclick=()=>{if(book.frames.length<2){book.frames[0]={s:[],t:''}}else book.frames.splice(cur,1);thumbs();select(Math.min(cur,book.frames.length-1));changed()};
+const mv=d=>{const j=cur+d;if(j<0||j>=book.frames.length)return;[book.frames[cur],book.frames[j]]=[book.frames[j],book.frames[cur]];thumbs();select(j);changed()};
+$('left').onclick=()=>mv(-1);$('right').onclick=()=>mv(1);
+$('strip').onclick=e=>{const b=e.target.closest('.th');if(b){stop();select(+b.dataset.i)}};
+const fpsIn=$('fps');const setFps=v=>{fpsIn.value=v;$('fpsOut').textContent=v};
+fpsIn.oninput=()=>{const v=+fpsIn.value;$('fpsOut').textContent=v;if(viewing)viewing.fps=v;else{book.fps=v;changed()}if(playing){stop();play()}};
+
+// playback with an upward page flip
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function flipTo(i){
+  if(!reduce){fctx.drawImage(cv,0,0);fl.hidden=false;fl.style.transition='none';fl.style.transform='rotateX(0deg)';fl.style.opacity=1;
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{const ms=Math.min(140,700/(viewing?viewing.fps:book.fps));fl.style.transition=`transform ${ms}ms ease-in, opacity ${ms}ms ease-in`;fl.style.transform='rotateX(88deg)';fl.style.opacity=.6}))}
+  select(i);
+}
+function play(){if(playing)return;const fps=viewing?viewing.fps:book.fps;$('play').textContent='Stop';playing=setInterval(()=>flipTo((cur+1)%frames().length),1000/fps);render()}
+function stop(){if(!playing)return;clearInterval(playing);playing=null;fl.hidden=true;$('play').textContent='Play';render()}
+$('play').onclick=()=>playing?stop():play();
+addEventListener('keydown',e=>{if(e.target.matches('input,textarea'))return;if(e.key==='ArrowRight'){stop();select(cur+1)}if(e.key==='ArrowLeft'){stop();select(cur-1)}});
+
+// view a received flipbook
+let db=null;
+function openView(data,id){
+  stop();viewing={frames:data.frames,fps:data.fps||8,from:data.from,to:data.to,id};
+  app.classList.remove('editing');app.classList.add('viewonly');
+  $('viewSub').textContent=`From ${data.from||'someone'}, for ${data.to||'you'}.`;
+  $('letter').innerHTML=`<small>To ${esc(data.to)} · from ${esc(data.from)}</small>${esc(data.note||'(no note, just the flipbook)')}`;
+  setFps(viewing.fps);cur=0;render();play();scrollTo({top:0,behavior:'smooth'});
+}
+function closeView(){stop();viewing=null;app.classList.add('editing');app.classList.remove('viewonly');setFps(book.fps);cur=0;if(location.hash)history.replaceState(null,'',location.pathname+location.search);render();thumbs()}
+$('backBtn').onclick=closeView;
+$('replyBtn').onclick=()=>{const to=viewing.from||'';const me=viewing.to||'';closeView();book={frames:[{s:[],t:''}],fps:8};cur=0;$('to').value=to;if(!$('from').value)$('from').value=me;thumbs();render();changed();$('msg').focus()};
+$('remixBtn').onclick=()=>{const f=clean(viewing.frames);const to=viewing.from||'';closeView();book={frames:f,fps:8};$('to').value=to;thumbs();select(0);changed()};
+async function openId(id){
+  if(!db){$('viewSub').textContent='Connecting to the mailbox…';return}
+  try{const s=await db.doc('books/'+id).get();if(s.exists)openView(s.data(),id);else{alertBox('That flipbook could not be found.')}}catch(e){alertBox('Could not open that flipbook right now.')}
+}
+function alertBox(t){const s=$('sendStatus');s.hidden=false;s.textContent=t}
+
+// sending
+$('from').value=store.get('flip.me')||'';
+$('sendForm').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const from=$('from').value.trim(),to=$('to').value.trim(),note=$('msg').value.trim();
+  const st=$('sendStatus');st.hidden=false;
+  if(!db){st.textContent='The mailbox is not available in this view, so sending is off. You can still draw and play.';return}
+  const fr=clean(book.frames);if(JSON.stringify(fr).length>240*1024){st.textContent='This flipbook is too big to send. Try fewer pages or simpler drawings.';return}
+  store.set('flip.me',from);$('sendBtn').disabled=true;st.textContent='Sending…';
+  const id=Date.now().toString(36)+Math.random().toString(36).slice(2,7);const created=Date.now();
+  try{
+    await db.doc('books/'+id).set({from,to,note,fps:book.fps,frames:fr,created});
+    await db.doc('flips/'+id).set({from,to,note:note.slice(0,80),created,pages:fr.length,thumb:fr[0]});
+    st.innerHTML=`Sent to <b>${esc(to)}</b>. Share this page with them and they'll find it in the mailbox under their name.`;
+    $('msg').value='';
+  }catch(err){st.textContent=err&&err.code==='not_granted'||err&&err.code==='permission_denied'?'You can watch flipbooks here but not send them. Ask the page owner for edit access.':err&&err.code==='quota_exceeded'?'The mailbox is full. Ask the page owner to clear old flipbooks.':'Sending failed. Check your connection and try again.'}
+  $('sendBtn').disabled=false;
+});
+
+// mailbox
+let mailDocs=[];
+function renderMail(){
+  const q=$('who').value.trim().toLowerCase();
+  const list=mailDocs.filter(d=>!q||(d.to||'').toLowerCase().includes(q)||(d.from||'').toLowerCase().includes(q));
+  const box=$('mail');
+  if(!list.length){box.innerHTML=`<p class="empty">${mailDocs.length?'No flipbooks for that name yet.':'No flipbooks yet. Send the first one.'}</p>`;return}
+  box.innerHTML=list.map(d=>`<button class="mi" data-id="${esc(d.id)}"><canvas width="144" height="108"></canvas><span><b>To ${esc(d.to)}</b><small>from ${esc(d.from)} · ${esc(String(d.pages||1))} pages · ${esc(new Date(d.created).toLocaleDateString(undefined,{month:'short',day:'numeric'}))}</small><small>${esc(d.note)}</small></span></button>`).join('');
+  box.querySelectorAll('canvas').forEach((c,i)=>{try{drawFrame(c.getContext('2d'),list[i].thumb,.45)}catch(e){}});
+}
+$('who').oninput=renderMail;
+$('mail').onclick=e=>{const b=e.target.closest('.mi');if(b){history.replaceState(null,'','#f-'+b.dataset.id);openId(b.dataset.id)}};
+
+async function connect(){
+  db=await window.claude?.use?.('db').catch(()=>null)??null;
+  if(!db){$('mail').innerHTML='<p class="empty">The mailbox opens when this page is viewed on Claude. Drawing and playback work here.</p>';return}
+  const t=setTimeout(()=>{if(!mailDocs.length)$('mail').innerHTML='<p class="empty">The mailbox can’t be reached yet.</p>'},10000);
+  db.collection('flips').orderBy('created','desc').limit(60).onSnapshot(s=>{if(!s.metadata.fromCache)clearTimeout(t);mailDocs=s.docs.map(d=>({id:d.id,...d.data()}));renderMail()},()=>{clearTimeout(t);$('mail').innerHTML='<p class="empty">The mailbox is unavailable right now.</p>'});
+  const h=location.hash.match(/^#f-([a-z0-9]+)$/);if(h)openId(h[1]);
+}
+addEventListener('hashchange',()=>{const h=location.hash.match(/^#f-([a-z0-9]+)$/);if(h)openId(h[1])});
+
+setFps(book.fps);render();thumbs();
+document.fonts?.ready.then(render);
+const startPlay=()=>{if(!draft)play()};startPlay();
+connect();
+}
+</script>
+</body>
+</html>
