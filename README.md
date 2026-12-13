@@ -52,7 +52,7 @@ The container joins NPMplus's Docker network and publishes no host port; NPMplus
 On the Docker host (hedwig):
 
 ```sh
-git clone https://github.com/jasongsteinmetz/flipbote.git ~/apps/flipnote
+git clone https://github.com/jasongsteinmetz/flipnote.git ~/apps/flipnote
 cd ~/apps/flipnote
 cp .env.example .env               # set FLIPNOTE_PASSCODE (long and random); PROXY_NETWORK=proxy
 mkdir -p data                      # the container runs as uid 1000 ("node"), same as hedwig; elsewhere: sudo chown 1000:1000 data
