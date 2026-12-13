@@ -1,0 +1,14 @@
+{
+  "name": "flipnote",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A flipbook messenger: draw frames on a sticky-note pad and send them to a friend.",
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "start": "node --env-file-if-exists=.env server/server.js",
+    "test": "node --test test/"
+  }
+}

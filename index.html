@@ -28,13 +28,23 @@ header p{margin:4px 0 0;opacity:.85;max-width:52ch}
 .mode{display:flex;gap:8px}
 .grid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:clamp(16px,2.4vw,32px);align-items:start}
 .stage{display:flex;flex-direction:column;gap:14px}
-.pad{position:relative;aspect-ratio:4/3;perspective:1400px;margin:0 6px 14px 0}
+.pad{position:relative;aspect-ratio:4/3;perspective:2000px;margin:0 6px 14px 0}
 .pad::before,.pad::after{content:"";position:absolute;inset:0;background:var(--paper2);border-radius:4px;z-index:0}
 .pad::before{transform:translate(5px,6px)}
 .pad::after{transform:translate(10px,12px);background:#dcbb3e}
 .pad canvas{position:absolute;inset:0;width:100%;height:100%;border-radius:4px;z-index:1;touch-action:none;display:block}
 #cv{cursor:crosshair;box-shadow:0 1px 0 rgba(0,0,0,.08)}
-#flip{z-index:3;pointer-events:none;transform-origin:50% 0;backface-visibility:hidden}
+/* page flip: each turning page is a "leaf" cut into strips that fold in a chain, so the sheet curls up from its bottom edge and over the glue strip */
+.flips{position:absolute;inset:0;z-index:3;pointer-events:none;transform-style:preserve-3d}
+.leaf{position:absolute;inset:0;transform-style:preserve-3d;visibility:hidden}
+.sl{position:absolute;left:0;top:0;width:100%;height:calc(12.5% + 1px);transform-origin:50% 0;transform-style:preserve-3d;background:#f1cf4b}
+.sl .sl{top:calc(100% - 1px);height:100%}
+.pad .sl canvas{border-radius:0;z-index:auto}
+.sl::after{content:"";position:absolute;inset:0;background:#3a2c00;opacity:var(--sh,0);pointer-events:none}
+.sl.back>canvas{visibility:hidden}
+.shade{position:absolute;inset:0;z-index:2;pointer-events:none;border-radius:4px;opacity:0;background:linear-gradient(rgba(70,50,0,.04),rgba(70,50,0,.34))}
+.pad.opening{animation:padIn .45s cubic-bezier(.2,.8,.2,1.1)}
+@keyframes padIn{from{transform:translateY(-18px) rotate(-2.5deg) scale(.96);opacity:0}to{transform:none;opacity:1}}
 .glue{position:absolute;left:0;right:0;top:0;height:7%;background:linear-gradient(var(--glue),transparent);opacity:.55;z-index:2;pointer-events:none;border-radius:4px 4px 0 0}
 .pgno{position:absolute;right:12px;bottom:8px;z-index:2;font:20px "Gochi Hand",cursive;color:#7a6512;pointer-events:none}
 .tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
@@ -83,7 +93,12 @@ textarea{resize:vertical;min-height:64px}
 .viewonly #cv{cursor:default}
 @media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}.mail{max-height:none}}
 @media(max-width:420px){.f2{grid-template-columns:minmax(0,1fr)}.grp{flex-wrap:wrap}}
-@media(prefers-reduced-motion:reduce){#flip{display:none}}
+.lock p{margin:0 0 10px;color:var(--mute);font-size:15px}
+.row{display:flex;gap:8px;align-items:center}
+.row input{flex:1 1 auto}
+.linkrow{display:flex;gap:8px;margin-top:8px}
+.linkrow input{flex:1 1 auto;font-size:14px;padding:8px;background:var(--panel)}
+@media(prefers-reduced-motion:reduce){.flips,.shade{display:none}.pad.opening{animation:none}}
 </style>
 </head>
 <body>
@@ -104,8 +119,9 @@ textarea{resize:vertical;min-height:64px}
     <section class="stage">
       <div class="pad" id="pad">
         <canvas id="cv" width="640" height="480" aria-label="Drawing page"></canvas>
-        <canvas id="flip" width="640" height="480" hidden></canvas>
+        <div class="shade" id="shade"></div>
         <div class="glue"></div>
+        <div class="flips" id="flips" aria-hidden="true"></div>
         <div class="pgno" id="pgno">1/1</div>
       </div>
 
@@ -130,6 +146,7 @@ textarea{resize:vertical;min-height:64px}
         <div class="tools">
           <button class="primary" id="play">Play</button>
           <button id="onion" aria-pressed="true" data-edit>Ghost of last page</button>
+          <button id="sound" aria-pressed="true">Sound</button>
         </div>
         <label class="speed" for="fps">Speed <input type="range" id="fps" min="2" max="16" value="8"><span id="fpsOut">8</span>&nbsp;pages/s</label>
       </div>
@@ -169,9 +186,16 @@ textarea{resize:vertical;min-height:64px}
 
       <div class="card">
         <h2>Mailbox</h2>
-        <input class="mfilter" id="who" placeholder="Show flipbooks for a name" aria-label="Filter by name">
-        <div class="mail" id="mail"><p class="empty">Opening the mailbox…</p></div>
-        <p class="note">Your friend opens this same page and finds their flipbook here under their name.</p>
+        <form class="lock" id="lockForm" hidden>
+          <p>Have the passcode? Enter it to send flipbooks and open the mailbox. Links people send you work without it.</p>
+          <div class="row"><input id="pass" type="password" autocomplete="current-password" aria-label="Passcode" placeholder="Passcode" required><button class="primary" id="unlockBtn">Unlock</button></div>
+          <p class="status" id="lockStatus" hidden></p>
+        </form>
+        <div id="mailWrap">
+          <input class="mfilter" id="who" placeholder="Show flipbooks for a name" aria-label="Filter by name">
+          <div class="mail" id="mail"><p class="empty">Opening the mailbox…</p></div>
+        </div>
+        <p class="note" id="mailNote">Your friend opens this same page and finds their flipbook here under their name.</p>
       </div>
     </aside>
   </div>
@@ -182,7 +206,7 @@ textarea{resize:vertical;min-height:64px}
 const W=320,H=240,K=2,PAPER='#ffe066';
 const INKS=['#24252f','#e2402f','#2f5fe0','#1f9d55','#b04fd6'];
 const $=id=>document.getElementById(id);
-const cv=$('cv'),ctx=cv.getContext('2d'),fl=$('flip'),fctx=fl.getContext('2d'),app=$('app');
+const cv=$('cv'),ctx=cv.getContext('2d'),app=$('app');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 
@@ -227,6 +251,7 @@ window.claude?.hot?.snapshot?.(()=>({frames:clean(book.frames),fps:book.fps}));
 
 function frames(){return viewing?viewing.frames:book.frames}
 function render(){
+  if(coverUp){drawCover(ctx,viewing);$('pgno').textContent='';return}
   const fs=frames();drawFrame(ctx,null,K);
   if(!viewing&&onion&&cur>0&&!playing)drawFrame(ctx,fs[cur-1],K,{paper:false,alpha:.22,tint:'#c2185b',cap:false});
   drawFrame(ctx,fs[cur],K,{paper:false});
@@ -270,34 +295,100 @@ $('strip').onclick=e=>{const b=e.target.closest('.th');if(b){stop();select(+b.da
 const fpsIn=$('fps');const setFps=v=>{fpsIn.value=v;$('fpsOut').textContent=v};
 fpsIn.oninput=()=>{const v=+fpsIn.value;$('fpsOut').textContent=v;if(viewing)viewing.fps=v;else{book.fps=v;changed()}if(playing){stop();play()}};
 
-// playback with an upward page flip
-const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-function flipTo(i){
-  if(!reduce){fctx.drawImage(cv,0,0);fl.hidden=false;fl.style.transition='none';fl.style.transform='rotateX(0deg)';fl.style.opacity=1;
-    requestAnimationFrame(()=>requestAnimationFrame(()=>{const ms=Math.min(140,700/(viewing?viewing.fps:book.fps));fl.style.transition=`transform ${ms}ms ease-in, opacity ${ms}ms ease-in`;fl.style.transform='rotateX(88deg)';fl.style.opacity=.6}))}
-  select(i);
+// page flip: the visible page is copied into a "leaf" of N strips nested in a chain.
+// Each strip turns a little more than the one above it, so the sheet curls up from
+// the bottom edge and rolls over the glue strip while the next page shows underneath.
+const motionMQ=matchMedia('(prefers-reduced-motion: reduce)'),reduce=()=>motionMQ.matches;
+const N=8,SH=H*K/N,flipsEl=$('flips'),shadeEl=$('shade'),pool=[],active=[];let raf=0;
+function makeLeaf(){
+  const leaf=document.createElement('div');leaf.className='leaf';let parent=leaf;const strips=[];
+  for(let k=0;k<N;k++){const el=document.createElement('div');el.className='sl';const c=document.createElement('canvas');c.width=W*K;c.height=SH;el.appendChild(c);parent.appendChild(el);parent=el;strips.push({el,cx:c.getContext('2d'),back:false,a:-1})}
+  return{leaf,strips};
 }
-function play(){if(playing)return;const fps=viewing?viewing.fps:book.fps;$('play').textContent='Stop';playing=setInterval(()=>flipTo((cur+1)%frames().length),1000/fps);render()}
-function stop(){if(!playing)return;clearInterval(playing);playing=null;fl.hidden=true;$('play').textContent='Play';render()}
-$('play').onclick=()=>playing?stop():play();
-addEventListener('keydown',e=>{if(e.target.matches('input,textarea'))return;if(e.key==='ArrowRight'){stop();select(cur+1)}if(e.key==='ArrowLeft'){stop();select(cur-1)}});
+function paintLeaf(L,src){
+  L.strips.forEach((s,k)=>{s.cx.clearRect(0,0,W*K,SH);s.cx.drawImage(src,0,k*SH,W*K,SH,0,0,W*K,SH)});
+  const g=L.strips[0].cx,gh=H*K*.07,gr=g.createLinearGradient(0,0,0,gh);gr.addColorStop(0,'rgba(233,196,60,.55)');gr.addColorStop(1,'rgba(233,196,60,0)');g.fillStyle=gr;g.fillRect(0,0,W*K,gh);
+}
+const smooth=t=>t<=0?0:t>=1?1:t*t*(3-2*t);
+function poseLeaf(L,p){
+  const LAG=.45,END=160;let prev=0;
+  for(let k=0;k<N;k++){
+    const a=END*smooth((p-LAG*(1-k/(N-1)))/(1-LAG)); // the bottom strip leads, the hinge strip lags
+    const s=L.strips[k];if(Math.abs(a-s.a)<.05){prev=s.a;continue}s.a=a;
+    s.el.style.transform=`rotateX(${(a-prev).toFixed(2)}deg)`;prev=a;
+    const back=a>90;if(back!==s.back){s.back=back;s.el.classList.toggle('back',back)}
+    const c=Math.cos(a*Math.PI/180);s.el.style.setProperty('--sh',(back?.38*(1+c):.38*(1-c)).toFixed(3));
+  }
+}
+function dropLeaf(f){f.L.leaf.style.visibility='hidden';pool.push(f.L)}
+function tick(now){
+  let sh=0;
+  for(let i=active.length-1;i>=0;i--){const f=active[i],p=Math.min(1,(now-f.t0)/f.dur);
+    if(p>=1){dropLeaf(f);active.splice(i,1);continue}
+    poseLeaf(f.L,p);f.L.leaf.style.opacity=p>.5?(1-(p-.5)/.5).toFixed(3):'1';sh=Math.max(sh,Math.sin(Math.PI*Math.min(1,p*1.3)))}
+  shadeEl.style.opacity=sh.toFixed(3);raf=active.length?requestAnimationFrame(tick):0;
+  if(!raf)shadeEl.style.opacity=0;
+}
+function turnPage(dur){
+  if(reduce())return;
+  if(active.length>=4)dropLeaf(active.shift());
+  const L=pool.pop()||makeLeaf();paintLeaf(L,cv);L.strips.forEach(s=>s.a=-1);poseLeaf(L,0);
+  L.leaf.style.opacity='1';L.leaf.style.visibility='visible';flipsEl.appendChild(L.leaf);
+  active.push({L,t0:performance.now(),dur});if(!raf)raf=requestAnimationFrame(tick);
+}
+function clearFlips(){while(active.length)dropLeaf(active.pop());cancelAnimationFrame(raf);raf=0;shadeEl.style.opacity=0}
 
-// view a received flipbook
-let db=null;
+// a soft paper flick made from filtered noise: no sound file to fetch
+let actx=null,noise=null,soundOn=store.get('flip.sound')??true;
+function wakeAudio(){if(!soundOn)return;try{actx=actx||new(window.AudioContext||window.webkitAudioContext)();if(actx.state!=='running')actx.resume()}catch(e){}}
+addEventListener('pointerdown',wakeAudio,true);addEventListener('keydown',wakeAudio,true);
+function flick(){
+  if(!soundOn||!actx||actx.state!=='running')return;
+  if(!noise){const n=actx.sampleRate*.15|0;noise=actx.createBuffer(1,n,actx.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*(1-i/n)}
+  const t=actx.currentTime,src=actx.createBufferSource(),bp=actx.createBiquadFilter(),g=actx.createGain();
+  src.buffer=noise;src.playbackRate.value=.85+Math.random()*.3;bp.type='bandpass';bp.frequency.value=1800+Math.random()*1400;bp.Q.value=.8;
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.09,t+.006);g.gain.exponentialRampToValueAtTime(.001,t+.1);
+  src.connect(bp).connect(g).connect(actx.destination);src.start(t);src.stop(t+.14);
+}
+const setSound=on=>{soundOn=on;store.set('flip.sound',on);$('sound').setAttribute('aria-pressed',on);$('sound').textContent=on?'Sound on':'Sound off'};
+setSound(soundOn);$('sound').onclick=()=>{setSound(!soundOn);wakeAudio()};
+
+// playback
+const fpsNow=()=>viewing?viewing.fps:book.fps;
+function flipTo(i,dur){if(i!==cur){turnPage(dur||Math.max(200,Math.min(600,2400/fpsNow())));flick()}select(i)}
+let openT=0;
+function play(){if(playing)return;if(coverUp){clearTimeout(openT);coverUp=false}$('play').textContent='Stop';playing=setInterval(()=>flipTo((cur+1)%frames().length),1000/fpsNow());render()}
+function stop(){clearTimeout(openT);coverUp=false;clearFlips();if(!playing)return;clearInterval(playing);playing=null;$('play').textContent='Play';render()}
+$('play').onclick=()=>playing?stop():play();
+addEventListener('keydown',e=>{if(e.target.matches?.('input,textarea'))return;if(e.key==='ArrowRight'){stop();if(cur<frames().length-1)flipTo(cur+1,420)}if(e.key==='ArrowLeft'){stop();select(cur-1)}});
+
+// view a received flipbook: it arrives closed, with a cover, and flips open
+let backend=null,coverUp=false;
+function drawCover(c,d){
+  drawFrame(c,null,K);c.save();c.scale(K,K);c.textAlign='center';c.fillStyle='#3b3210';
+  c.font='22px "Gochi Hand",cursive';c.fillText('a flipbook for',W/2,82);
+  c.font='46px "Gochi Hand",cursive';c.fillText(String(d.to||'you').slice(0,30),W/2,128,W-40);
+  c.font='22px "Gochi Hand",cursive';c.fillStyle='#7a6512';c.fillText(`from ${String(d.from||'someone').slice(0,30)} · ${d.frames.length} pages`,W/2,164,W-40);
+  c.strokeStyle='#e2402f';c.lineWidth=2.5;c.lineCap='round';c.beginPath();c.moveTo(W/2-60,180);c.quadraticCurveTo(W/2,190,W/2+60,178);c.stroke();
+  c.font='16px Rubik,sans-serif';c.fillStyle='#7a6512';c.fillText('flipping open…',W/2,214);c.restore();
+}
 function openView(data,id){
   stop();viewing={frames:data.frames,fps:data.fps||8,from:data.from,to:data.to,id};
   app.classList.remove('editing');app.classList.add('viewonly');
   $('viewSub').textContent=`From ${data.from||'someone'}, for ${data.to||'you'}.`;
   $('letter').innerHTML=`<small>To ${esc(data.to)} · from ${esc(data.from)}</small>${esc(data.note||'(no note, just the flipbook)')}`;
-  setFps(viewing.fps);cur=0;render();play();scrollTo({top:0,behavior:'smooth'});
+  setFps(viewing.fps);cur=0;scrollTo({top:0,behavior:'smooth'});
+  const pad=$('pad');pad.classList.remove('opening');void pad.offsetWidth;pad.classList.add('opening');
+  coverUp=true;render();
+  openT=setTimeout(()=>{coverUp=false;turnPage(reduce()?0:950);flick();render();openT=setTimeout(play,reduce()?300:750)},reduce()?900:700);
 }
 function closeView(){stop();viewing=null;app.classList.add('editing');app.classList.remove('viewonly');setFps(book.fps);cur=0;if(location.hash)history.replaceState(null,'',location.pathname+location.search);render();thumbs()}
 $('backBtn').onclick=closeView;
 $('replyBtn').onclick=()=>{const to=viewing.from||'';const me=viewing.to||'';closeView();book={frames:[{s:[],t:''}],fps:8};cur=0;$('to').value=to;if(!$('from').value)$('from').value=me;thumbs();render();changed();$('msg').focus()};
 $('remixBtn').onclick=()=>{const f=clean(viewing.frames);const to=viewing.from||'';closeView();book={frames:f,fps:8};$('to').value=to;thumbs();select(0);changed()};
 async function openId(id){
-  if(!db){$('viewSub').textContent='Connecting to the mailbox…';return}
-  try{const s=await db.doc('books/'+id).get();if(s.exists)openView(s.data(),id);else{alertBox('That flipbook could not be found.')}}catch(e){alertBox('Could not open that flipbook right now.')}
+  if(!backend){alertBox('Flipbooks sent by link open when this page is served by the Flipnote server.');return}
+  try{const b=await backend.book(id);if(b)openView(b,id);else alertBox('That flipbook could not be found.')}catch(e){alertBox(e.status===429?'Too many tries. Wait a minute and try again.':'Could not open that flipbook right now.')}
 }
 function alertBox(t){const s=$('sendStatus');s.hidden=false;s.textContent=t}
 
@@ -307,16 +398,22 @@ $('sendForm').addEventListener('submit',async e=>{
   e.preventDefault();
   const from=$('from').value.trim(),to=$('to').value.trim(),note=$('msg').value.trim();
   const st=$('sendStatus');st.hidden=false;
-  if(!db){st.textContent='The mailbox is not available in this view, so sending is off. You can still draw and play.';return}
+  if(!backend){st.textContent='The mailbox is not available in this view, so sending is off. You can still draw and play.';return}
+  if(backend.locked&&!backend.authed){st.textContent='Enter the passcode in the Mailbox first, then send.';$('pass').focus();return}
   const fr=clean(book.frames);if(JSON.stringify(fr).length>240*1024){st.textContent='This flipbook is too big to send. Try fewer pages or simpler drawings.';return}
   store.set('flip.me',from);$('sendBtn').disabled=true;st.textContent='Sending…';
-  const id=Date.now().toString(36)+Math.random().toString(36).slice(2,7);const created=Date.now();
   try{
-    await db.doc('books/'+id).set({from,to,note,fps:book.fps,frames:fr,created});
-    await db.doc('flips/'+id).set({from,to,note:note.slice(0,80),created,pages:fr.length,thumb:fr[0]});
-    st.innerHTML=`Sent to <b>${esc(to)}</b>. Share this page with them and they'll find it in the mailbox under their name.`;
+    const id=await backend.send({from,to,note,fps:book.fps,frames:fr});
+    if(backend.kind==='server'){
+      const link=location.origin+location.pathname+'#f-'+id;
+      st.innerHTML=`Sent to <b>${esc(to)}</b>. Send them this link to open it:<span class="linkrow"><input readonly aria-label="Link to the flipbook" value="${esc(link)}"><button type="button" id="copyLink">${navigator.share?'Share':'Copy'}</button></span>`;
+      const inp=st.querySelector('input');inp.onfocus=()=>inp.select();
+      $('copyLink').onclick=async()=>{try{if(navigator.share)await navigator.share({title:'A flipbook for '+to,url:link});else{await navigator.clipboard.writeText(link);$('copyLink').textContent='Copied'}}catch(e){inp.select()}};
+    }else st.innerHTML=`Sent to <b>${esc(to)}</b>. Share this page with them and they'll find it in the mailbox under their name.`;
     $('msg').value='';
-  }catch(err){st.textContent=err&&err.code==='not_granted'||err&&err.code==='permission_denied'?'You can watch flipbooks here but not send them. Ask the page owner for edit access.':err&&err.code==='quota_exceeded'?'The mailbox is full. Ask the page owner to clear old flipbooks.':'Sending failed. Check your connection and try again.'}
+  }catch(err){
+    if(err.status===401){backend.authed=false;openMailbox()}
+    st.textContent=err.status===401?'Enter the passcode in the Mailbox first, then send.':err.status===429?'You have sent a lot just now. Wait a few minutes and try again.':err.status===400||err.status===413?err.message:err&&err.code==='not_granted'||err&&err.code==='permission_denied'?'You can watch flipbooks here but not send them. Ask the page owner for edit access.':err&&err.code==='quota_exceeded'?'The mailbox is full. Ask the page owner to clear old flipbooks.':'Sending failed. Check your connection and try again.'}
   $('sendBtn').disabled=false;
 });
 
@@ -333,12 +430,65 @@ function renderMail(){
 $('who').oninput=renderMail;
 $('mail').onclick=e=>{const b=e.target.closest('.mi');if(b){history.replaceState(null,'','#f-'+b.dataset.id);openId(b.dataset.id)}};
 
-async function connect(){
-  db=await window.claude?.use?.('db').catch(()=>null)??null;
-  if(!db){$('mail').innerHTML='<p class="empty">The mailbox opens when this page is viewed on Claude. Drawing and playback work here.</p>';return}
+// backends share one small interface: book(id), send(book) -> id, watch(onList, onError) -> unwatch
+function artifactBackend(db){
+  return{kind:'artifact',locked:false,authed:true,
+    async book(id){const s=await db.doc('books/'+id).get();return s.exists?s.data():null},
+    async send(b){
+      const id=Date.now().toString(36)+Math.random().toString(36).slice(2,7),created=Date.now();
+      await db.doc('books/'+id).set({...b,created});
+      await db.doc('flips/'+id).set({from:b.from,to:b.to,note:b.note.slice(0,80),created,pages:b.frames.length,thumb:b.frames[0]});
+      return id},
+    watch(onList,onErr){return db.collection('flips').orderBy('created','desc').limit(60).onSnapshot(s=>onList(s.docs.map(d=>({id:d.id,...d.data()}))),onErr)}};
+}
+async function api(path,o={}){
+  const r=await fetch(path,{credentials:'same-origin',...o,headers:o.body?{'content-type':'application/json'}:{}});
+  let j={};try{j=await r.json()}catch(e){}
+  if(!r.ok)throw Object.assign(new Error(j.error||'Request failed'),{status:r.status});return j;
+}
+function serverBackend(sess){
+  return{kind:'server',locked:sess.locked,authed:sess.authed,
+    async login(passcode){const j=await api('/api/session',{method:'POST',body:JSON.stringify({passcode})});return this.authed=!!j.authed},
+    async book(id){try{return(await api('/api/books/'+encodeURIComponent(id))).book}catch(e){if(e.status===404)return null;throw e}},
+    async send(b){return(await api('/api/books',{method:'POST',body:JSON.stringify(b)})).id},
+    watch(onList,onErr){
+      // the list loads once, then new flipbooks arrive over server-sent events; it reloads after a reconnect
+      let list=[],es=null,poll=0,opened=false;
+      const load=()=>api('/api/flips').then(j=>{list=j.flips;onList(list)},onErr);
+      load();
+      if(window.EventSource){
+        es=new EventSource('/api/events');
+        es.addEventListener('flip',e=>{try{const f=JSON.parse(e.data);list=[f,...list.filter(x=>x.id!==f.id)].slice(0,60);onList(list)}catch(err){}});
+        es.onopen=()=>{if(opened)load();opened=true};
+      }else poll=setInterval(load,15000);
+      return()=>{es?.close();clearInterval(poll)}}};
+}
+let unwatch=null;
+function openMailbox(){
+  unwatch?.();unwatch=null;
+  const locked=backend.locked&&!backend.authed;
+  $('lockForm').hidden=!locked;$('mailWrap').hidden=locked;
+  if(locked)return;
+  $('mail').innerHTML='<p class="empty">Opening the mailbox…</p>';
   const t=setTimeout(()=>{if(!mailDocs.length)$('mail').innerHTML='<p class="empty">The mailbox can’t be reached yet.</p>'},10000);
-  db.collection('flips').orderBy('created','desc').limit(60).onSnapshot(s=>{if(!s.metadata.fromCache)clearTimeout(t);mailDocs=s.docs.map(d=>({id:d.id,...d.data()}));renderMail()},()=>{clearTimeout(t);$('mail').innerHTML='<p class="empty">The mailbox is unavailable right now.</p>'});
+  unwatch=backend.watch(list=>{clearTimeout(t);mailDocs=list;renderMail()},err=>{clearTimeout(t);if(err&&err.status===401){backend.authed=false;openMailbox()}else $('mail').innerHTML='<p class="empty">The mailbox is unavailable right now.</p>'});
+}
+$('lockForm').addEventListener('submit',async e=>{
+  e.preventDefault();const ls=$('lockStatus');ls.hidden=false;ls.textContent='Checking…';$('unlockBtn').disabled=true;
+  try{await backend.login($('pass').value);$('pass').value='';ls.hidden=true;openMailbox()}
+  catch(err){ls.textContent=err.status===401?'That passcode is not right.':err.status===429?'Too many tries. Wait a few minutes and try again.':'Could not check the passcode right now.'}
+  $('unlockBtn').disabled=false;
+});
+async function connect(){
+  const cdb=window.claude?.use?await window.claude.use('db').catch(()=>null):null;
+  if(cdb)backend=artifactBackend(cdb);
+  else if(/^https?:$/.test(location.protocol)){
+    try{const r=await fetch('/api/session',{credentials:'same-origin'});if(r.ok&&/json/.test(r.headers.get('content-type')||''))backend=serverBackend(await r.json())}catch(e){}
+  }
   const h=location.hash.match(/^#f-([a-z0-9]+)$/);if(h)openId(h[1]);
+  if(!backend){$('mail').innerHTML='<p class="empty">The mailbox opens when this page is served by the Flipnote server (or viewed on Claude). Drawing and playback work here.</p>';return}
+  if(backend.kind==='server')$('mailNote').textContent='After you send, you get a link to give your friend. Anyone with the passcode can also find flipbooks here under their name.';
+  openMailbox();
 }
 addEventListener('hashchange',()=>{const h=location.hash.match(/^#f-([a-z0-9]+)$/);if(h)openId(h[1])});
 

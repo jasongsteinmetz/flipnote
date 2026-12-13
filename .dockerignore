@@ -1,0 +1,14 @@
+.git
+.gitignore
+.claude
+.env
+.env.*
+!.env.example
+data
+data-*
+node_modules
+test
+*.md
+docker-compose.yml
+Dockerfile
+.dockerignore
