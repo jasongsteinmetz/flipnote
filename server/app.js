@@ -24,7 +24,8 @@ export function createApp(opts = {}) {
   const locked = cfg.passcode.length > 0;
 
   // ---- page + content security policy (the inline script is allowed by hash) ----
-  const html = readFileSync(cfg.htmlFile, 'utf8');
+  // browsers hash inline scripts after turning CRLF into LF, so serve LF (a Windows checkout may have CRLF)
+  const html = readFileSync(cfg.htmlFile, 'utf8').replace(/\r\n?/g, '\n');
   const hashes = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => `'sha256-${createHash('sha256').update(m[1]).digest('base64')}'`);
   const csp = [
     "default-src 'self'",

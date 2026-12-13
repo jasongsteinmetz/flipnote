@@ -324,7 +324,9 @@ function thumbs(){
   $('sizeNote').textContent=`${book.frames.length} pages · ${Math.ceil(sz/1024)} KB of a 240 KB limit`;
 }
 let saveT;function changed(){clearTimeout(saveT);saveT=setTimeout(()=>{store.set('flip.draft',{frames:clean(book.frames),fps:book.fps});thumbs()},250)}
-function select(i){cur=Math.max(0,Math.min(i,frames().length-1));render();if(!viewing){$('strip').querySelectorAll('.th').forEach((b,j)=>b.setAttribute('aria-current',j===cur));$('strip').children[cur]?.scrollIntoView({block:'nearest',inline:'nearest'})}}
+function select(i){cur=Math.max(0,Math.min(i,frames().length-1));render();if(!viewing){$('strip').querySelectorAll('.th').forEach((b,j)=>b.setAttribute('aria-current',j===cur));showThumb()}}
+// keep the current page's thumbnail in view by scrolling the strip sideways only (scrollIntoView would also scroll the window)
+function showThumb(){const st=$('strip'),th=st.children[cur];if(!th)return;const a=st.getBoundingClientRect(),b=th.getBoundingClientRect();if(b.left<a.left)st.scrollLeft+=b.left-a.left-8;else if(b.right>a.right)st.scrollLeft+=b.right-a.right+8}
 
 // drawing
 // while a line is being drawn, the finished part of the page is kept as a picture and only the new line is redrawn
